@@ -1,0 +1,1170 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#1f8a5b">
+    <title>Dapur Mpok Di</title>
+    <style>
+        :root {
+            --bg: #fbf7ef;
+            --card: #fff;
+            --tx: #2b2a26;
+            --mut: #8a8577;
+            --pri: #1f8a5b;
+            --pri2: #0f6b44;
+            --acc: #f5b301;
+            --bd: #eee6d4;
+            --dan: #d6453d;
+            --sh: 0 2px 10px rgba(80, 60, 0, .08)
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent
+        }
+
+        html,
+        body {
+            margin: 0;
+            background: var(--bg);
+            color: var(--tx);
+            font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif
+        }
+
+        header {
+            position: sticky;
+            top: 0;
+            z-index: 5;
+            padding: calc(env(safe-area-inset-top, 0px) + 12px) 16px 14px;
+            background: linear-gradient(135deg, var(--pri2), var(--pri));
+            color: #fff;
+            border-radius: 0 0 22px 22px;
+            box-shadow: var(--sh)
+        }
+
+        header {
+            position: sticky
+        }
+
+        .dot {
+            position: absolute;
+            right: 16px;
+            top: calc(env(safe-area-inset-top, 0px) + 16px);
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            border: 2.5px solid rgba(255, 255, 255, .95);
+            background: #9aa0a6;
+            box-shadow: 0 0 0 3px rgba(0, 0, 0, .12);
+            padding: 0;
+            transition: background .3s
+        }
+
+        .dot.ok {
+            background: #2ecc71
+        }
+
+        .dot.err {
+            background: #e74c3c
+        }
+
+        .dot.busy {
+            background: #f5b301;
+            animation: pl 1s infinite
+        }
+
+        @keyframes pl {
+            50% {
+                transform: scale(1.25);
+                opacity: .7
+            }
+        }
+
+        header b {
+            font-size: 20px;
+            letter-spacing: .2px
+        }
+
+        header small {
+            display: block;
+            opacity: .85;
+            font-size: 12px
+        }
+
+        main {
+            padding: 14px 14px 170px;
+            max-width: 560px;
+            margin: auto
+        }
+
+        h3 {
+            margin: 18px 2px 8px;
+            font-size: 15px
+        }
+
+        .card {
+            background: var(--card);
+            border: 1px solid var(--bd);
+            border-radius: 18px;
+            padding: 14px;
+            box-shadow: var(--sh);
+            margin-bottom: 12px
+        }
+
+        label {
+            display: block;
+            font-size: 12px;
+            color: var(--mut);
+            margin-bottom: 10px
+        }
+
+        input {
+            width: 100%;
+            margin-top: 4px;
+            padding: 12px;
+            font: inherit;
+            color: var(--tx);
+            background: var(--bg);
+            border: 1.5px solid var(--bd);
+            border-radius: 12px
+        }
+
+        input:focus {
+            outline: none;
+            border-color: var(--pri)
+        }
+
+        input[type=checkbox] {
+            width: 20px;
+            height: 20px;
+            margin: 0;
+            accent-color: var(--pri)
+        }
+
+        .row2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px
+        }
+
+        .pk {
+            position: relative;
+            background: var(--card);
+            border: 2px solid var(--bd);
+            border-radius: 20px;
+            padding: 16px 12px 12px;
+            text-align: left;
+            color: var(--tx);
+            font: inherit;
+            box-shadow: var(--sh);
+            min-height: 130px;
+            cursor: pointer
+        }
+
+        .pk {
+            overflow: visible;
+            border-top: 7px solid var(--c, var(--pri))
+        }
+
+        .pk.on {
+            border-color: var(--c, var(--pri));
+            background: linear-gradient(160deg, var(--card), color-mix(in srgb, var(--c, var(--pri)) 18%, var(--card)))
+        }
+
+        .pk .pr {
+            color: var(--c, var(--pri)) !important
+        }
+
+        .sws {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin: 4px 0 14px
+        }
+
+        .sw {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border: 3px solid var(--card);
+            background: var(--c);
+            box-shadow: 0 0 0 2px var(--bd);
+            padding: 0;
+            cursor: pointer
+        }
+
+        .sw.on {
+            box-shadow: 0 0 0 3px var(--tx)
+        }
+
+        .pk-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-bottom: 12px
+        }
+
+        .pk-hd {
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            border: 0;
+            border-radius: 11px;
+            padding: 11px 16px;
+            background: var(--c, var(--pri));
+            color: #fff;
+            font: inherit;
+            font-size: 15px;
+            font-weight: 600;
+            text-align: left;
+            cursor: pointer;
+            text-shadow: 0 1px 1px rgba(0, 0, 0, .14);
+            box-shadow: var(--sh)
+        }
+
+        .pk-ar {
+            font-size: 13px;
+            line-height: 1;
+            flex-shrink: 0;
+            transition: transform .18s
+        }
+
+        .pk-acc.on .pk-hd {
+            border-radius: 11px 11px 0 0
+        }
+
+        .pk-acc.on .pk-ar {
+            transform: rotate(180deg)
+        }
+
+        .pk-bd {
+            margin: 0;
+            border-radius: 0 0 16px 16px;
+            border-top: 0;
+            border-color: color-mix(in srgb, var(--c, var(--pri)) 45%, var(--bd))
+        }
+
+        .pk-bd[hidden] {
+            display: none
+        }
+
+        .ord-grp-bd {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            padding: 10px 0 4px 26px
+        }
+
+        .ord-grp-bd[hidden] {
+            display: none
+        }
+
+        .ord-grp-bd .pk {
+            min-height: 0;
+            padding: 12px 16px
+        }
+
+        .ord-grp-bd .pk.on {
+            padding-right: 54px
+        }
+
+        .pk-cnt {
+            background: rgba(255, 255, 255, .24);
+            border-radius: 12px;
+            padding: 2px 8px;
+            font-size: 12px;
+            font-weight: 700;
+            margin-left: auto
+        }
+
+        .pk h4 {
+            margin: 0 0 4px;
+            font-size: 19px;
+            line-height: 1.15
+        }
+
+        .pk .pr {
+            color: var(--pri);
+            font-weight: 700
+        }
+
+        .pk small {
+            display: block;
+            color: var(--mut);
+            font-size: 11px;
+            margin-top: 6px
+        }
+
+        .badge {
+            position: absolute;
+            top: -8px;
+            right: -6px;
+            min-width: 32px;
+            height: 32px;
+            border-radius: 16px;
+            background: var(--acc);
+            color: #2b2a26;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0 8px;
+            box-shadow: var(--sh)
+        }
+
+        .del {
+            position: absolute;
+            bottom: 8px;
+            right: 8px;
+            width: 38px;
+            height: 38px;
+            border-radius: 12px;
+            border: 0;
+            background: rgba(214, 69, 61, .12);
+            font-size: 18px
+        }
+
+        .bar {
+            position: fixed;
+            left: 0;
+            right: 0;
+            bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+            padding: 10px 14px;
+            background: var(--card);
+            border-top: 1px solid var(--bd);
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            z-index: 4
+        }
+
+        .bar div {
+            flex: 1
+        }
+
+        .bar small {
+            color: var(--mut);
+            display: block;
+            font-size: 11px
+        }
+
+        .bar b {
+            font-size: 20px
+        }
+
+        button.b {
+            border: 0;
+            border-radius: 14px;
+            padding: 13px 20px;
+            font: inherit;
+            font-weight: 700;
+            color: #fff;
+            background: var(--pri)
+        }
+
+        button.b.s {
+            background: var(--bg);
+            color: var(--tx);
+            border: 1.5px solid var(--bd)
+        }
+
+        button.b.d {
+            background: var(--dan)
+        }
+
+        button.b.w {
+            width: 100%;
+            margin-top: 8px
+        }
+
+        nav {
+            position: fixed;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            z-index: 6;
+            display: flex;
+            background: var(--card);
+            border-top: 1px solid var(--bd);
+            padding-bottom: env(safe-area-inset-bottom, 0px)
+        }
+
+        nav button {
+            flex: 1;
+            min-width: 0;
+            border: 0;
+            background: none;
+            padding: 8px 2px 6px;
+            color: var(--mut);
+            font: inherit;
+            font-size: 10px
+        }
+
+        .fb {
+            border: 1.5px solid var(--bd);
+            background: var(--card);
+            color: var(--tx);
+            border-radius: 20px;
+            padding: 7px 12px;
+            font: inherit;
+            font-size: 13px
+        }
+
+        .fb.on {
+            background: var(--pri);
+            color: #fff;
+            border-color: var(--pri)
+        }
+
+        .fl {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-bottom: 10px
+        }
+
+        .tg {
+            display: flex;
+            gap: 8px;
+            margin-top: 10px
+        }
+
+        .t {
+            flex: 1;
+            border: 1.5px solid var(--acc);
+            background: var(--bg);
+            color: var(--tx);
+            border-radius: 12px;
+            padding: 11px 6px;
+            font: inherit;
+            font-size: 13px;
+            font-weight: 600
+        }
+
+        .t.y {
+            background: var(--pri);
+            border-color: var(--pri);
+            color: #fff
+        }
+
+        .late {
+            color: var(--dan);
+            font-weight: 700
+        }
+
+        .rc {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: var(--card);
+            border: 1px solid var(--bd);
+            border-left: 8px solid var(--c);
+            border-radius: 16px;
+            padding: 16px;
+            margin-bottom: 10px;
+            box-shadow: var(--sh)
+        }
+
+        .rc span {
+            font-size: 17px;
+            font-weight: 600
+        }
+
+        .rc b {
+            font-size: 24px
+        }
+
+        .rc b small {
+            font-size: 13px;
+            color: var(--mut);
+            font-weight: 500
+        }
+
+        .htitle {
+            margin: 4px 2px 18px;
+            font-size: 25px;
+            font-weight: 800;
+            color: var(--pri);
+            letter-spacing: -.2px
+        }
+
+        .day-sec {
+            margin-bottom: 26px
+        }
+
+        .day-hd {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 10px;
+            padding: 0 2px
+        }
+
+        .day-n {
+            font-size: 25px;
+            font-weight: 800;
+            line-height: 1.05;
+            color: var(--pri)
+        }
+
+        .day-d {
+            font-size: 14.5px;
+            color: var(--mut);
+            margin-top: 2px
+        }
+
+        .day-tot {
+            background: var(--pri);
+            color: #fff;
+            border-radius: 16px;
+            padding: 7px 16px;
+            text-align: right;
+            min-width: 106px;
+            box-shadow: var(--sh)
+        }
+
+        .day-tot small {
+            display: block;
+            font-size: 11px;
+            opacity: .92;
+            line-height: 1.15
+        }
+
+        .day-tot b {
+            font-size: 23px;
+            font-weight: 800;
+            line-height: 1.15
+        }
+
+        .rc.h {
+            padding: 10px 16px;
+            margin-bottom: 6px;
+            border-radius: 14px
+        }
+
+        .rc.h span {
+            font-size: 15.5px;
+            font-weight: 700
+        }
+
+        .rc.h b {
+            font-size: 20px;
+            font-weight: 800
+        }
+
+        .rc.h b small {
+            font-size: 13px;
+            font-weight: 500;
+            margin-left: 1px
+        }
+
+        .det-btn {
+            width: 100%;
+            border: 0;
+            border-radius: 10px;
+            padding: 5px 12px;
+            background: var(--pri);
+            color: #fff;
+            font: inherit;
+            font-size: 11.5px;
+            font-weight: 700;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 2px
+        }
+
+        .det-box {
+            margin-top: 8px;
+            padding: 8px 14px
+        }
+
+        nav button span {
+            display: block;
+            font-size: 21px
+        }
+
+        nav button.on {
+            color: var(--pri);
+            font-weight: 700
+        }
+
+        .chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px
+        }
+
+        .chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 7px 12px;
+            border-radius: 20px;
+            background: var(--bg);
+            border: 1.5px solid var(--bd);
+            font-size: 13px
+        }
+
+        .chip.x button {
+            border: 0;
+            background: none;
+            color: var(--dan);
+            font-size: 15px;
+            padding: 0
+        }
+
+        .chip.c input {
+            display: none
+        }
+
+        .chip.c:has(input:checked) {
+            background: var(--pri);
+            color: #fff;
+            border-color: var(--pri)
+        }
+
+        .li {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 4px;
+            border-bottom: 1px solid var(--bd)
+        }
+
+        .li:last-child {
+            border: 0
+        }
+
+        .li.dn span {
+            text-decoration: line-through;
+            color: var(--mut)
+        }
+
+        .li span {
+            flex: 1
+        }
+
+        .li .m {
+            color: var(--mut);
+            font-size: 12px;
+            display: block
+        }
+
+        .ic {
+            border: 0;
+            background: none;
+            font-size: 18px;
+            color: var(--dan)
+        }
+
+        .row3 {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1.35fr;
+            gap: 8px
+        }
+
+        .sh-r {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 11px 2px
+        }
+
+        .sh-item {
+            border-bottom: 1px solid var(--bd)
+        }
+
+        .sh-item:last-child {
+            border: 0
+        }
+
+        .sh-item.dn .sh-nm {
+            text-decoration: line-through;
+            color: var(--mut)
+        }
+
+        .sh-info {
+            flex: 1;
+            min-width: 0
+        }
+
+        .sh-nm {
+            display: block;
+            font-weight: 600
+        }
+
+        .sh-sub {
+            display: block;
+            color: var(--mut);
+            font-size: 12px;
+            margin-top: 2px
+        }
+
+        .sh-tot {
+            font-weight: 700;
+            font-size: 14px;
+            white-space: nowrap;
+            color: var(--pri)
+        }
+
+        .sh-item.dn .sh-tot {
+            color: var(--mut)
+        }
+
+        .sh-ed {
+            padding: 10px;
+            margin: 0 0 10px;
+            background: var(--bg);
+            border: 1px solid var(--bd);
+            border-radius: 12px
+        }
+
+        .sh-ed label {
+            margin-bottom: 8px
+        }
+
+        .sh-ed input {
+            background: var(--card);
+            padding: 9px 10px
+        }
+
+        .ic.m {
+            color: var(--mut);
+            font-size: 15px;
+            padding: 4px
+        }
+
+        .seg {
+            display: flex;
+            background: var(--bg);
+            border-radius: 14px;
+            padding: 4px;
+            gap: 4px;
+            margin-bottom: 12px
+        }
+
+        .seg button {
+            flex: 1;
+            border: 0;
+            border-radius: 11px;
+            padding: 10px;
+            background: none;
+            color: var(--mut);
+            font: inherit;
+            font-weight: 600
+        }
+
+        .seg button.on {
+            background: var(--pri);
+            color: #fff
+        }
+
+        .stat {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 12px
+        }
+
+        .stat div {
+            background: var(--card);
+            border: 1px solid var(--bd);
+            border-radius: 16px;
+            padding: 12px
+        }
+
+        .stat small {
+            color: var(--mut)
+        }
+
+        .stat b {
+            display: block;
+            font-size: 18px
+        }
+
+        .stat .w {
+            grid-column: span 2;
+            background: linear-gradient(135deg, var(--pri2), var(--pri));
+            color: #fff;
+            border: 0
+        }
+
+        .stat .w small {
+            color: #fff;
+            opacity: .85
+        }
+
+        .stat .w b {
+            font-size: 26px
+        }
+
+        .bk {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            padding: 8px 2px;
+            border-bottom: 1px dashed var(--bd)
+        }
+
+        .bk>span:last-child {
+            text-align: left !important;
+            white-space: normal
+        }
+
+        .emp {
+            text-align: center;
+            color: var(--mut);
+            padding: 18px
+        }
+
+        textarea {
+            width: 100%;
+            height: 120px;
+            font: 11px monospace;
+            background: var(--bg);
+            color: var(--tx);
+            border: 1.5px solid var(--bd);
+            border-radius: 10px;
+            padding: 8px
+        }
+
+        #t {
+            position: fixed;
+            left: 50%;
+            bottom: calc(150px + env(safe-area-inset-bottom, 0px));
+            transform: translateX(-50%);
+            background: #2b2a26;
+            color: #fff;
+            padding: 10px 18px;
+            border-radius: 20px;
+            opacity: 0;
+            transition: .25s;
+            z-index: 9;
+            pointer-events: none;
+            font-size: 13px
+        }
+
+        #t.on {
+            opacity: 1
+        }
+
+        .order-note {
+            color: var(--dan);
+            font-weight: 700;
+            font-size: 15px
+        }
+    </style>
+</head>
+
+<body>
+    <header><b>🍚 Dapur Mpok Di</b><small id="hs">Nasi Uduk &amp; Nasi Kuning</small><button class="dot" id="dot"
+            onclick="dotTap()" aria-label="Status koneksi database"></button></header>
+    <main id="v"></main>
+    <div id="t"></div>
+    <nav id="nv"></nav>
+    <script>
+        const K = 'dmdi_v1', $ = s => document.querySelector(s);
+        const iso = d => new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+        const today = () => iso(new Date()), tmr = () => iso(new Date(Date.now() + 864e5));
+        const rp = n => 'Rp ' + (+n || 0).toLocaleString('id-ID');
+        const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+        const fd = d => d ? new Date(d + 'T00:00').toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) : '-';
+        const fDay = d => { if (!d) return ''; const s = new Date(d + 'T00:00').toLocaleDateString('id-ID', { weekday: 'long' }); return s ? s[0].toUpperCase() + s.slice(1) : '' };
+        const fDateShort = d => d ? new Date(d + 'T00:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) : '-';
+        const DEF_URL = 'https://script.google.com/macros/s/AKfycbxhRa52DBYtmmb_X7C2gUnwGP8tt1KiVkFWwX2YOyAyXHu6xPa25F_TkwVnn3NPdZ5OLA/exec';
+        let S, fresh = false; try { fresh = !localStorage.getItem(K); S = JSON.parse(localStorage.getItem(K)) } catch (e) { }
+        if (!S || !S.pk) {
+            const F = ['Nasi Uduk', 'Nasi Kuning', 'Ayam Goreng', 'Telur Dadar', 'Orek Tempe', 'Bihun Goreng', 'Sambal Kacang', 'Kerupuk', 'Timun'];
+            S = { foods: F.map((n, i) => ({ id: 'f' + i, name: n })), pk: [{ id: 'p1', name: 'Paket Nasduk', items: ['f0', 'f2', 'f3', 'f4', 'f7'], price: 15000, color: '#1f8a5b' }, { id: 'p2', name: 'Paket Naskun', items: ['f1', 'f2', 'f3', 'f5', 'f7'], price: 15000, color: '#f5b301' }], orders: [], shop: [], set: { theme: 'auto', url: '' } }
+        }
+        S.set = S.set || { theme: 'auto', url: '' }; if (!S.set.url) S.set.url = DEF_URL;
+        const save = np => { try { localStorage.setItem(K, JSON.stringify(S)) } catch (e) { } if (!np) autoPush() };
+        let ST = 'off', ST_MSG = '', loading = false, pt;
+        function setSt(s, m) { ST = s; ST_MSG = m || ''; const d = $('#dot'); if (d) { d.className = 'dot ' + s; d.title = m || '' } }
+        const hhmm = () => new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+        async function ping() {
+            const u = (S.set.url || '').trim(); if (!u) return setSt('off', 'Alamat Spreadsheet belum diatur'); if (ST === 'busy') return;
+            if (navigator.onLine === false) return setSt('err', 'Tidak ada internet');
+            setSt('busy', 'Memeriksa koneksi...'); try { await fetch(u); setSt('ok', 'Terhubung ke Spreadsheet') } catch (e) { setSt('err', 'Gagal terhubung: ' + (e.message || 'periksa alamat & izin')) }
+        }
+        async function pushNow() {
+            const u = (S.set.url || '').trim(); if (!u) { setSt('off', 'Alamat Spreadsheet belum diatur'); return false } if (loading) return false;
+            setSt('busy', 'Menyimpan ke Spreadsheet...');
+            try {
+                const rows = S.orders.map(o => [o.date, o.due, o.broker, o.cust, o.lines.map(x => x.q + '× ' + x.n).join(', ') + (o.note ? ' (' + o.note + ')' : ''), o.total]);
+                const r = await fetch(u, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ data: { foods: S.foods, pk: S.pk, orders: S.orders, shop: S.shop }, rows }) });
+                if (!(await r.text()).includes('ok')) throw new Error('jawaban server tidak sesuai, periksa izin "Siapa saja"');
+                setSt('ok', 'Tersimpan ' + hhmm()); return true
+            } catch (e) { setSt('err', 'Gagal menyimpan: ' + (e.message || 'tidak tersambung') + ' (' + location.protocol + '//' + (location.host || 'file') + ')'); return false }
+        }
+        function autoPush() { clearTimeout(pt); if (!(S.set.url || '').trim()) return setSt('off', 'Alamat Spreadsheet belum diatur'); setSt('busy', 'Menyimpan ke Spreadsheet...'); pt = setTimeout(pushNow, 1200) }
+        function dotTap() { toast(ST_MSG || 'Status koneksi'); if (ST === 'err') pushNow(); else if (ST === 'off' && S.set.url) ping() }
+        addEventListener('online', ping); addEventListener('offline', () => setSt('err', 'Tidak ada internet')); setInterval(() => { if (ST !== 'busy' && !document.hidden) ping() }, 90000);
+        const toast = m => { const t = $('#t'); t.textContent = m; t.className = 'on'; clearTimeout(toast.i); toast.i = setTimeout(() => t.className = '', 1800) };
+        const theme = () => { const t = S.set.theme; t === 'auto' ? document.documentElement.removeAttribute('data-theme') : document.documentElement.dataset.theme = t };
+        const TABS = [['home', '🏠', 'Utama'], ['order', '🧾', 'Pesanan'], ['rec', '📋', 'Rekap'], ['pack', '📦', 'Paket'], ['shop', '🛒', 'Belanja'], ['rep', '📊', 'Laporan'], ['set', '⚙️', 'Setelan']];
+        let tab = 'home';
+        function rollDay() { const t = today(); if (rollDay.t && rollDay.t !== t) { D.date = t; D.due = tmr(); C.d = tmr(); R.d = t; R.mo = t.slice(0, 7) } rollDay.t = t }
+        document.addEventListener('visibilitychange', () => { if (!document.hidden && rollDay.t && rollDay.t !== today()) go(tab) });
+        function go(t) {
+            rollDay(); tab = t; if (t === 'pack') PO = {}; if (t === 'order') OG = {}; if (t === 'shop') SE = {}; $('#nv').innerHTML = TABS.map(x => `<button class="${x[0] === t ? 'on' : ''}" onclick="go('${x[0]}')"><span>${x[1]}</span>${x[2]}</button>`).join('');
+            ({ home: vHome, order: vOrder, rec: vRec, pack: vPack, shop: vShop, rep: vRep, set: vSet })[t](); scrollTo(0, 0)
+        }
+            const PAL = ['#1f8a5b', '#f5b301', '#e8590c', '#d6453d', '#d6336c', '#7048e8', '#1c7ed6', '#0c8599'];
+            const pc = (p, i) => p.color || PAL[i % PAL.length];
+            const pkName = id => (S.pk.find(p => p.id === id) || {}).name;
+            const pkGroup = p => {
+                if (p.group && p.group.trim()) return p.group.trim();
+                const n = (p.name || '').trim(), l = n.toLowerCase();
+                if (l.includes('nasduk') || l.includes('nasi uduk')) return l.includes('jumat') ? 'Nasi Uduk Jumat' : 'Nasi Uduk';
+                if (l.includes('naskun') || l.includes('nasi kuning')) return l.includes('jumat') ? 'Nasi Kuning Jumat' : 'Nasi Kuning';
+                const base = n.replace(/\s*(paket\s*)?\d+\s*$/i, '').trim();
+                return base || n || 'Lainnya';
+            };
+
+            /* ---------- UTAMA ---------- */
+            let OD = {};
+            function togDet(d, b) { OD[d] = !OD[d]; const el = $('#det-' + d); if (el) el.hidden = !OD[d]; b.textContent = OD[d] ? '▴ Rincian ▴' : '▾ Rincian ▾' }
+            function vHome() {
+                const tdy = today();
+                const activeOrders = S.orders.filter(o => o.due >= tdy && !o.dl);
+                const dates = [...new Set(activeOrders.map(o => o.due))].sort();
+                const col = n => { const i = S.pk.findIndex(p => p.name === n); return i < 0 ? PAL[0] : pc(S.pk[i], i) };
+                const body = dates.length ? dates.map(d => {
+                    const L = activeOrders.filter(o => o.due === d);
+                    const bp = {}; let tot = 0;
+                    L.forEach(o => o.lines.forEach(x => { bp[x.n] = (bp[x.n] || 0) + x.q; tot += x.q }));
+                    const ks = Object.keys(bp).sort((a, b) => { const ia = S.pk.findIndex(p => p.name === a), ib = S.pk.findIndex(p => p.name === b); return (ia < 0 ? 999 : ia) - (ib < 0 ? 999 : ib) });
+                    return `<section class=day-sec>
+<div class=day-hd><div><div class=day-n>${esc(fDay(d))}</div><div class=day-d>${esc(fDateShort(d))}</div></div><div class=day-tot><small>Total</small><b>${tot} pcs</b></div></div>
+${ks.map(k => `<div class="rc h" style="--c:${col(k)}"><span>${esc(k)}</span><b>${bp[k]}<small>pcs</small></b></div>`).join('')}
+<button class=det-btn onclick="togDet('${d}',this)">${OD[d] ? '▴ Rincian ▴' : '▾ Rincian ▾'}</button>
+<div class="card det-box" id="det-${d}" ${OD[d] ? '' : 'hidden'}>${L.map(o => `<div class=bk><span><b>${esc(o.broker || o.cust || '-')}</b>${o.broker && o.cust ? ' · ' + esc(o.cust) : ''}<small style="display:block;color:var(--mut)">${o.lines.map(x => x.q + '× ' + esc(x.n)).join('<br>')}${o.note ? '<br><span class="order-note">📝 ' + esc(o.note) + '</span>' : ''}</small></span><span style="text-align:right;font-size:12px;white-space:nowrap">${o.dl ? '✅ Antar' : '🚚 Belum'}<br>${o.pd ? '✅ Lunas' : '💰 Belum'}</span></div>`).join('')}</div>
+</section>`}).join('')
+                    : `<div class=card><div class=emp>Belum ada pesanan mendatang<br><button class="b s" style="margin-top:10px" onclick="go('order')">＋ Tambah Pesanan</button></div></div>`;
+                $('#v').innerHTML = `<h2 class=htitle>Pesanan Mpok Di</h2>${body}`
+            }
+
+            /* ---------- PESANAN ---------- */
+            let D = { date: today(), due: tmr(), broker: '', cust: '', note: '', q: {} }, OG = {};
+            const dTotal = () => S.pk.reduce((a, p) => a + (D.q[p.id] || 0) * p.price, 0);
+            function togGrp(b) {
+                const a = b.closest('.pk-acc'), g = a && a.dataset.grp;
+                if (!a || g == null) return;
+                OG[g] = !OG[g];
+                a.classList.toggle('on', !!OG[g]);
+                a.querySelector('.ord-grp-bd').hidden = !OG[g];
+                b.setAttribute('aria-expanded', String(!!OG[g]));
+            }
+            function vOrder() {
+                const br = [...new Set(S.orders.map(o => o.broker).filter(Boolean))];
+                $('#v').innerHTML = `<div class=card><div class=row2><label>Tanggal<input type=date id=od value="${D.date}"></label><label>Tanggal deadline<input type=date id=udu value="${D.due}"></label></div>
+<label>Nama perantara (yang membawa pesanan rekan)<input id=ob list=bl placeholder="mis. Bu Ani" value="${esc(D.broker)}"></label><datalist id=bl>${br.map(b => `<option value="${esc(b)}">`).join('')}</datalist>
+<label>Nama pemesan (opsional)<input id=oc placeholder="Rekan yang memesan" value="${esc(D.cust)}"></label>
+<label style="margin:0">Permintaan Tambahan<input id=on placeholder="contoh. Ayamnya Paha Bawah" value="${esc(D.note || '')}"></label></div>
+<h3>Pilih Paket</h3><div class=pk-list id=pg></div>
+<div class=bar><div><small>Total</small><b id=tt></b></div><button class=b onclick=saveOrder()>💾 Simpan</button></div>
+<h3>Daftar pesanan</h3><div class=fl id=fl></div><div id=sm style="color:var(--mut);font-size:12px;margin:0 2px 8px"></div><div id=ol></div>`;
+                $('#od').onchange = e => { D.date = e.target.value; ordList() }; $('#udu').onchange = e => D.due = e.target.value;
+                $('#ob').oninput = e => D.broker = e.target.value; $('#oc').oninput = e => D.cust = e.target.value;
+                $('#on').oninput = e => D.note = e.target.value;
+                cards(); ordList()
+            }
+            function cards() {
+                if (!S.pk.length) {
+                    $('#pg').innerHTML = '<div class=card><div class=emp>Belum ada paket. Buat di tab Paket.</div></div>';
+                    $('#tt').textContent = rp(dTotal());
+                    return;
+                }
+                const gs = [], gm = {};
+                S.pk.forEach((p, pi) => {
+                    const g = pkGroup(p);
+                    if (!gm[g]) { gm[g] = { name: g, color: pc(p, pi), list: [] }; gs.push(gm[g]); }
+                    gm[g].list.push({ p, pi });
+                });
+                $('#pg').innerHTML = gs.map(g => {
+                    const op = !!OG[g.name], gq = g.list.reduce((a, x) => a + (D.q[x.p.id] || 0), 0);
+                    const itemsHtml = g.list.map(({ p, pi }) => {
+                        const q = D.q[p.id] || 0, its = p.items.map(i => (S.foods.find(f => f.id === i) || {}).name).filter(Boolean).join(', ');
+                        return `<div class="pk ${q ? 'on' : ''}" style="--c:${pc(p, pi)}" onclick="add('${p.id}',1)"><h4>${esc(p.name)}</h4><div class=pr>${rp(p.price)}</div><small>${esc(its) || 'Belum ada isi'}</small>${q ? `<div class=badge>${q}</div><button class=del onclick="event.stopPropagation();add('${p.id}',-1)">🗑️</button>` : ''}</div>`;
+                    }).join('');
+                    return `<div class="pk-acc ${op ? 'on' : ''}" data-grp="${esc(g.name)}" style="--c:${g.color}"><button type=button class=pk-hd aria-expanded="${op}" onclick="togGrp(this)"><span class=pk-t>${esc(g.name)}</span>${gq ? `<span class=pk-cnt>${gq}</span>` : ''}<span class=pk-ar>▼</span></button><div class=ord-grp-bd ${op ? '' : 'hidden'}>${itemsHtml}</div></div>`;
+                }).join('');
+                $('#tt').textContent = rp(dTotal())
+            }
+            function add(id, n) { D.q[id] = Math.max(0, (D.q[id] || 0) + n); if (navigator.vibrate) navigator.vibrate(15); cards() }
+            function saveOrder() {
+                const lines = S.pk.filter(p => D.q[p.id]).map(p => ({ n: p.name, p: p.price, q: D.q[p.id] }));
+                if (!D.broker.trim() && !D.cust.trim()) return toast('Isi nama perantara dulu');
+                if (!lines.length) return toast('Pilih paket dulu');
+                S.orders.push({ id: uid(), date: D.date, due: D.due, broker: D.broker.trim(), cust: D.cust.trim(), note: (D.note || '').trim(), lines, total: dTotal(), dl: false, pd: false });
+                save(); D.q = {}; D.cust = ''; D.note = ''; OG = {}; toast('Pesanan tersimpan ✅'); vOrder()
+            }
+            let F = 'todo';
+            function ordList() {
+                const pend = o => !o.dl || !o.pd, N = S.orders;
+                const fs = { todo: ['Belum beres', pend], dl: ['Belum diantar', o => !o.dl], pd: ['Belum dibayar', o => !o.pd], day: ['Tanggal ' + D.date.slice(5).split('-').reverse().join('/'), o => o.date === D.date], all: ['Semua', () => true] };
+                $('#fl').innerHTML = Object.entries(fs).map(([k, v]) => { const c = N.filter(v[1]).length; return `<button class="fb ${F === k ? 'on' : ''}" onclick="F='${k}';ordList()">${v[0]} (${c})</button>` }).join('');
+                const l = N.filter(fs[F][1]).sort((a, b) => (a.due > b.due ? 1 : a.due < b.due ? -1 : 0) || (a.id < b.id ? 1 : -1));
+                $('#sm').textContent = l.length ? `${l.length} pesanan · belum dibayar ${rp(l.filter(o => !o.pd).reduce((a, o) => a + o.total, 0))} · belum diantar ${l.filter(o => !o.dl).length} pesanan` : '';
+                $('#ol').innerHTML = l.length ? l.map(o => `<div class=card style="margin-bottom:10px"><div class=li style="border:0;padding:0"><span><b>${esc(o.broker || o.cust)}</b>${o.broker && o.cust ? ' · ' + esc(o.cust) : ''}<i class=m>${o.lines.map(x => x.q + '× ' + esc(x.n)).join(', ')}${o.note ? '<br><span class="order-note">📝 ' + esc(o.note) + '</span>' : ''}<br>Deadline ${fd(o.due)}${!o.dl && o.due < today() ? ' <span class=late>· lewat deadline</span>' : ''}</i></span><b>${rp(o.total)}</b><button class=ic onclick="delOrder('${o.id}')">✕</button></div>
+<div class=tg><button class="t ${o.dl ? 'y' : ''}" onclick="tog('${o.id}','dl')">${o.dl ? '✅ Sudah diantar' : '🚚 Belum diantar'}</button><button class="t ${o.pd ? 'y' : ''}" onclick="tog('${o.id}','pd')">${o.pd ? '✅ Sudah dibayar' : '💰 Belum dibayar'}</button></div></div>`).join('') : '<div class=emp>' + (F === 'all' || F === 'day' ? 'Belum ada pesanan' : 'Semua beres 🎉') + '</div>'
+            }
+            function tog(id, k) { const o = S.orders.find(o => o.id === id); o[k] = !o[k]; save(); ordList() }
+            function delOrder(id) { if (confirm('Hapus pesanan ini?')) { S.orders = S.orders.filter(o => o.id !== id); save(); ordList() } }
+
+            /* ---------- PAKET ---------- */
+            let PO = {};
+            function togPk(id) { PO[id] = !PO[id]; const a = document.getElementById('pk-' + id); if (!a) return; a.classList.toggle('on', !!PO[id]); a.querySelector('.pk-bd').hidden = !PO[id]; a.querySelector('.pk-hd').setAttribute('aria-expanded', String(!!PO[id])) }
+            function vPack() {
+                const grps = [...new Set(['Nasi Uduk', 'Nasi Kuning', 'Nasi Uduk Jumat', 'Nasi Kuning Jumat', ...S.pk.map(p => pkGroup(p))])];
+                $('#v').innerHTML = `<h3>Isi paket (daftar makanan)</h3><div class=card><div class=chips>${S.foods.map(f => `<span class="chip x">${esc(f.name)}<button onclick="delFood('${f.id}')">✕</button></span>`).join('') || '<span class=emp>Kosong</span>'}</div>
+<div class=row2 style="grid-template-columns:1fr auto;margin-top:12px;gap:8px"><input id=nf placeholder="Tambah makanan..." style="margin:0"><button class=b onclick=addFood()>＋</button></div></div>
+<h3>Paket &amp; Harga</h3><datalist id=gl>${grps.map(g => `<option value="${esc(g)}">`).join('')}</datalist><div class=pk-list>${S.pk.length ? S.pk.map((p, pi) => {
+                    const c = pc(p, pi), op = !!PO[p.id]; return `<div class="pk-acc ${op ? 'on' : ''}" id="pk-${p.id}" style="--c:${c}"><button type=button class=pk-hd aria-expanded="${op}" onclick="togPk('${p.id}')"><span class=pk-t>${esc(p.name) || 'Tanpa nama'}</span><span class=pk-ar>▼</span></button><div class="card pk-bd" ${op ? '' : 'hidden'}><label>Nama paket<input value="${esc(p.name)}" oninput="this.closest('.pk-acc').querySelector('.pk-t').textContent=this.value||'Tanpa nama'" onchange="pEdit('${p.id}','name',this.value)"></label>
+<label>Kategori / Grup (halaman Pesanan)<input list=gl placeholder="${esc(pkGroup({ name: p.name }))}" value="${esc(p.group || '')}" onchange="pEdit('${p.id}','group',this.value.trim())"></label>
+<div class=chips style="margin-bottom:12px">${S.foods.map(f => `<label class="chip c" style="margin:0"><input type=checkbox ${p.items.includes(f.id) ? 'checked' : ''} onchange="pTog('${p.id}','${f.id}')">${esc(f.name)}</label>`).join('')}</div>
+<label style="margin-bottom:6px">Warna kartu</label><div class=sws>${PAL.map(cl => `<button class="sw ${c === cl ? 'on' : ''}" style="--c:${cl}" aria-label="Warna ${cl}" onclick="pColor('${p.id}','${cl}',this)"></button>`).join('')}</div>
+<label>Harga (Rp)<input type=number inputmode=numeric value="${p.price}" onchange="pEdit('${p.id}','price',+this.value||0)"></label><button class="b d w" onclick="delPk('${p.id}')">Hapus paket</button></div></div>`}).join('') : '<div class=card><div class=emp>Belum ada paket</div></div>'}</div>
+<button class="b w" onclick=addPk()>＋ Tambah paket</button>`
+            }
+            function addFood() { const n = $('#nf').value.trim(); if (!n) return; S.foods.push({ id: uid(), name: n }); save(); vPack() }
+            function delFood(id) { if (!confirm('Hapus makanan ini dari semua paket?')) return; S.foods = S.foods.filter(f => f.id !== id); S.pk.forEach(p => p.items = p.items.filter(i => i !== id)); save(); vPack() }
+            function pEdit(id, k, v) { S.pk.find(p => p.id === id)[k] = v; if (k === 'name') { const a = document.getElementById('pk-' + id); const t = a && a.querySelector('.pk-t'); if (t) t.textContent = v || 'Tanpa nama' } save() }
+            function pTog(id, f) { const p = S.pk.find(p => p.id === id); p.items = p.items.includes(f) ? p.items.filter(i => i !== f) : [...p.items, f]; save() }
+            function pColor(id, c, b) { S.pk.find(p => p.id === id).color = c; save(); const a = document.getElementById('pk-' + id); if (a) a.style.setProperty('--c', c); b.parentNode.querySelectorAll('.sw').forEach(x => x.classList.toggle('on', x === b)) }
+            function addPk() { const p = { id: uid(), name: 'Paket Baru', items: [], price: 0, color: PAL[S.pk.length % PAL.length] }; S.pk.push(p); PO[p.id] = true; save(); vPack() }
+            function delPk(id) { if (confirm('Hapus paket ini?')) { delete PO[id]; S.pk = S.pk.filter(p => p.id !== id); save(); vPack() } }
+
+            /* ---------- REKAP ---------- */
+            let C = { m: 'd', d: tmr() }, RT = '';
+            function vRec() {
+                const L = S.orders.filter(o => C.m === 'd' ? o.due === C.d : o.due >= today());
+                const bp = {}, bb = {}; let tot = 0;
+                L.forEach(o => { const b = o.broker || o.cust || '-'; bb[b] = bb[b] || { q: 0, t: {} }; o.lines.forEach(x => { bp[x.n] = (bp[x.n] || 0) + x.q; tot += x.q; bb[b].q += x.q; bb[b].t[x.n] = (bb[b].t[x.n] || 0) + x.q }) });
+                const col = n => { const i = S.pk.findIndex(p => p.name === n); return i < 0 ? PAL[0] : pc(S.pk[i], i) };
+                const ks = Object.keys(bp);
+                RT = 'Rekap pesanan ' + (C.m === 'd' ? 'deadline ' + fd(C.d) : 'semua yang akan datang') + '\n' + ks.map(k => k + ' --> ' + bp[k] + ' box').join('\n') + '\nTotal ' + tot + ' box';
+                $('#v').innerHTML = `<div class=seg><button class="${C.m === 'd' ? 'on' : ''}" onclick="C.m='d';vRec()">Per tanggal deadline</button><button class="${C.m === 'a' ? 'on' : ''}" onclick="C.m='a';vRec()">Semua mendatang</button></div>
+${C.m === 'd' ? `<label>Tanggal deadline<input type=date value="${C.d}" onchange="C.d=this.value;vRec()"></label>` : ''}
+<div class=stat><div class=w><small>Total yang harus dibuat</small><b>${tot} box</b></div><div><small>Jumlah pesanan</small><b>${L.length}</b></div><div><small>Jenis paket</small><b>${ks.length}</b></div></div>
+${ks.map(k => `<div class=rc style="--c:${col(k)}"><span>${esc(k)}</span><b>${bp[k]} <small>box</small></b></div>`).join('') || '<div class=emp>Belum ada pesanan untuk pilihan ini</div>'}
+${tot ? `<a class="b w" style="display:block;text-align:center;text-decoration:none;border-radius:14px;padding:13px;font-weight:700;color:#fff;background:#25a244;margin-top:8px" href="https://wa.me/?text=${encodeURIComponent(RT)}" target="_blank" rel="noopener">💬 Kirim ke WhatsApp</a><button class="b s w" onclick="copyRec()">📋 Salin teks rekap</button><textarea id=rta readonly hidden style="margin-top:8px" onclick=this.select()></textarea><h3>Rincian per perantara</h3><div class=card style="padding:8px 14px">${Object.entries(bb).map(([k, v]) => `<div class=bk><span>${esc(k)}<small style="display:block;color:var(--mut)">${Object.entries(v.t).map(([n, q]) => q + '× ' + esc(n)).join(', ')}</small></span><b>${v.q} box</b></div>`).join('')}</div>` : ''}`
+            }
+            function copyRec() {
+                const done = () => toast('Rekap disalin ✅');
+                const show = () => { const a = $('#rta'); a.value = RT; a.hidden = false; a.focus(); a.select(); toast('Tekan lama pada teks, lalu Salin') };
+                const fb = () => { const t = document.createElement('textarea'); t.value = RT; t.style.cssText = 'position:fixed;top:0;left:0;opacity:0'; document.body.appendChild(t); t.focus(); t.select(); t.setSelectionRange(0, 99999); let ok = false; try { ok = document.execCommand('copy') } catch (e) { } t.remove(); ok ? done() : show() };
+                if (navigator.clipboard && window.isSecureContext) { navigator.clipboard.writeText(RT).then(done, fb) } else fb()
+            }
+
+            /* ---------- BELANJA ---------- */
+            let SE = {};
+            const UNITS = ['kg', 'gr', 'ons', 'liter', 'ml', 'pcs', 'butir', 'ekor', 'ikat', 'bungkus', 'pak', 'botol', 'kaleng', 'dus', 'buah', 'siung'];
+            const shQty = x => { const q = parseFloat(x.qty); return isNaN(q) ? 1 : Math.max(0, q) };
+            const shSub = x => Math.round(shQty(x) * (+x.price || 0));
+            const fmtQty = q => (+(+q || 0).toFixed(3)).toLocaleString('id-ID');
+            function vShop() {
+                const dn = S.shop.filter(x => x.done), td = S.shop.filter(x => !x.done);
+                const totAll = S.shop.reduce((a, x) => a + shSub(x), 0);
+                const totTodo = td.reduce((a, x) => a + shSub(x), 0);
+                const totDone = dn.reduce((a, x) => a + shSub(x), 0);
+                const us = [...new Set([...UNITS, ...S.shop.map(x => (x.unit || '').trim()).filter(Boolean)])];
+                $('#v').innerHTML = `<div class=card>
+<label>Nama barang<input id=ns placeholder="Mis. Beras, santan, ayam..." onkeydown="if(event.key==='Enter')addShop()"></label>
+<div class=row3><label>Qty dibutuhkan<input id=nq type=number inputmode=decimal step=any min=0 value="1" placeholder="1"></label><label>Satuan<input id=nu list=ul placeholder="kg, pcs..."></label><label>Perkiraan harga<input id=np type=number inputmode=numeric min=0 placeholder="Rp / satuan" onkeydown="if(event.key==='Enter')addShop()"></label></div>
+<datalist id=ul>${us.map(u => `<option value="${esc(u)}">`).join('')}</datalist>
+<button class="b w" style="margin-top:2px" onclick=addShop()>＋ Tambah ke daftar belanja</button></div>
+<div class=stat><div class=w><small>Total perkiraan harga (${S.shop.length} item)</small><b>${rp(totAll)}</b></div><div><small>Belum dibeli (${td.length})</small><b>${rp(totTodo)}</b></div><div><small>Sudah dibeli (${dn.length})</small><b>${rp(totDone)}</b></div></div>
+<div class=card style="padding:6px 14px">${S.shop.length ? S.shop.map(x => {
+                    const q = shQty(x), pr = +x.price || 0, sub = shSub(x), u = (x.unit || '').trim();
+                    const meta = [fmtQty(q) + (u ? ' ' + esc(u) : ''), pr ? '× ' + rp(pr) : ''].filter(Boolean).join(' ');
+                    return `<div class="sh-item ${x.done ? 'dn' : ''}"><div class=sh-r><input type=checkbox ${x.done ? 'checked' : ''} onchange="tgShop('${x.id}')"><div class=sh-info><span class=sh-nm>${esc(x.name)}</span><small class=sh-sub>${meta || '-'}</small></div><div class=sh-tot>${pr ? rp(sub) : '-'}</div><button class="ic m" aria-label="Edit barang" onclick="togShopEd('${x.id}')">✏️</button><button class=ic aria-label="Hapus barang" onclick="delShop('${x.id}')">✕</button></div>${SE[x.id] ? `<div class=sh-ed><label>Nama barang<input value="${esc(x.name)}" onchange="edShop('${x.id}','name',this.value.trim()||'Barang')"></label><div class=row3><label style="margin:0">Qty<input type=number inputmode=decimal step=any min=0 value="${q}" onchange="edShop('${x.id}','qty',Math.max(0,parseFloat(this.value)||0))"></label><label style="margin:0">Satuan<input list=ul value="${esc(u)}" placeholder="kg, pcs..." onchange="edShop('${x.id}','unit',this.value.trim())"></label><label style="margin:0">Perkiraan harga<input type=number inputmode=numeric min=0 value="${pr || ''}" placeholder="0" onchange="edShop('${x.id}','price',Math.max(0,+this.value||0))"></label></div><button class="b s w" style="padding:9px;margin-top:8px" onclick="togShopEd('${x.id}')">Selesai edit</button></div>` : ''}</div>`;
+                }).join('') : '<div class=emp>Daftar belanja kosong 🎉</div>'}</div>
+${dn.length ? `<button class="b s w" onclick=clrShop()>Bersihkan yang sudah dibeli (${dn.length})</button>` : ''}`
+            }
+            function addShop() {
+                const n = $('#ns').value.trim();
+                if (!n) return toast('Isi nama barang dulu');
+                const qv = $('#nq').value.trim(), q = qv === '' ? 1 : Math.max(0, parseFloat(qv) || 0);
+                const u = $('#nu').value.trim(), p = Math.max(0, +$('#np').value || 0);
+                S.shop.unshift({ id: uid(), name: n, qty: q, unit: u, price: p, done: false });
+                save(); vShop();
+            }
+            function togShopEd(id) { SE[id] = !SE[id]; vShop() }
+            function edShop(id, k, v) { const x = S.shop.find(x => x.id === id); if (!x) return; x[k] = v; save(); vShop() }
+            function tgShop(id) { const x = S.shop.find(x => x.id === id); x.done = !x.done; save(); vShop() }
+            function delShop(id) { delete SE[id]; S.shop = S.shop.filter(x => x.id !== id); save(); vShop() }
+            function clrShop() { S.shop = S.shop.filter(x => !x.done); Object.keys(SE).forEach(id => { if (!S.shop.some(x => x.id === id)) delete SE[id] }); save(); vShop() }
+
+            /* ---------- LAPORAN ---------- */
+            let R = { m: 'day', d: today(), mo: today().slice(0, 7) };
+            function vRep() {
+                const f = o => R.m === 'day' ? o.due === R.d : R.m === 'mon' ? o.due.startsWith(R.mo) : true;
+                const L = S.orders.filter(f); let tot = 0, por = 0; const bp = {}, bb = {}, unp = L.filter(o => !o.pd).reduce((a, o) => a + o.total, 0), und = L.filter(o => !o.dl).length;
+                L.forEach(o => { tot += o.total; o.lines.forEach(x => { por += x.q; (bp[x.n] = bp[x.n] || { q: 0, t: 0 }).q += x.q; bp[x.n].t += x.q * x.p }); const b = o.broker || o.cust || '-'; (bb[b] = bb[b] || { q: 0, t: 0 }); bb[b].t += o.total; o.lines.forEach(x => bb[b].q += x.q) });
+                const row = (o) => Object.entries(o).sort((a, b) => b[1].t - a[1].t).map(([k, v]) => `<div class=bk><span>${esc(k)} <small style="color:var(--mut)">· ${v.q} porsi</small></span><b>${rp(v.t)}</b></div>`).join('') || '<div class=emp>Belum ada data</div>';
+                $('#v').innerHTML = `<div class=seg>${[['day', 'Harian'], ['mon', 'Bulanan'], ['all', 'Semua']].map(x => `<button class="${R.m === x[0] ? 'on' : ''}" onclick="R.m='${x[0]}';vRep()">${x[1]}</button>`).join('')}</div>
+${R.m === 'day' ? `<label>Tanggal deadline<input type=date value="${R.d}" onchange="R.d=this.value;vRep()"></label>` : R.m === 'mon' ? `<label>Bulan deadline<input type=month value="${R.mo}" onchange="R.mo=this.value;vRep()"></label>` : ''}
+<div class=stat><div class=w><small>Total pendapatan</small><b>${rp(tot)}</b></div><div><small>Jumlah pesanan</small><b>${L.length}</b></div><div><small>Total porsi</small><b>${por}</b></div><div><small>Belum dibayar</small><b>${rp(unp)}</b></div><div><small>Belum diantar</small><b>${und} pesanan</b></div></div>
+<h3>Per paket</h3><div class=card style="padding:8px 14px">${row(bp)}</div><h3>Per perantara</h3><div class=card style="padding:8px 14px">${row(bb)}</div>`
+            }
+
+            /* ---------- SETELAN ---------- */
+            const GS = `function doPost(e){var d=JSON.parse(e.postData.contents),ss=SpreadsheetApp.getActive();
+sh(ss,'Data').getRange('A1').setValue(JSON.stringify(d.data));
+var r=[['Tanggal','Deadline','Perantara','Pemesan','Rincian','Total']];
+d.rows.forEach(function(x){r.push(x)});
+var s=sh(ss,'Pesanan');s.clear();s.getRange(1,1,r.length,6).setValues(r);
+return ContentService.createTextOutput('ok')}
+function doGet(){return ContentService.createTextOutput(sh(SpreadsheetApp.getActive(),'Data').getRange('A1').getValue())}
+function sh(ss,n){return ss.getSheetByName(n)||ss.insertSheet(n)}`;
+            function vSet() {
+                $('#v').innerHTML = `<h3>Sinkronisasi Google Spreadsheet</h3><div class=card><label>Alamat Web App (Apps Script)<input id=su type=url placeholder="https://script.google.com/macros/s/.../exec" value="${esc(S.set.url)}" onchange="S.set.url=this.value.trim();save(true);ping()"></label>
+<button class="b w" onclick="sync('push')">⬆️ Kirim data ke Spreadsheet</button><button class="b s w" onclick="sync('pull')">⬇️ Ambil data dari Spreadsheet</button><p id=ss style="color:var(--mut);font-size:12px"></p><p style="font-size:12px;color:var(--mut)">Lingkaran di pojok kanan atas: 🟢 terhubung · 🟡 sedang menyimpan · 🔴 gagal terhubung (ketuk untuk coba lagi) · ⚪ alamat belum diatur. Data otomatis tersimpan ke Spreadsheet setiap ada perubahan.</p>
+<details><summary style="color:var(--pri);font-weight:600">Cara menyambungkan</summary><ol style="padding-left:18px;color:var(--mut);font-size:13px"><li>Buka Google Sheets (mis. dbase_di) → Ekstensi → Apps Script.</li><li>Hapus isi, tempel kode di bawah, lalu simpan.</li><li>Terapkan → Deployment baru → Aplikasi web; akses: <b>Siapa saja</b>.</li><li>Salin URL-nya, tempel di kolom di atas.</li></ol><textarea readonly id=gs onclick=this.select()>${esc(GS)}</textarea><button class="b s w" onclick="copyGS()">Salin kode</button></details></div>
+<h3>Cadangan</h3><div class=card><button class="b s w" style="margin:0" onclick=exp()>Unduh cadangan (.json)</button></div>
+<p class=emp>Dapur Mpok Di · data tersimpan di perangkat ini</p>`
+            }
+            function copyGS() { const t = $('#gs'); t.select(); try { navigator.clipboard.writeText(GS) } catch (e) { document.execCommand('copy') } toast('Kode disalin') }
+            async function sync(m) {
+                const u = (S.set.url || '').trim(), s = $('#ss'); if (!u) return toast('Isi alamat Web App dulu');
+                if (m === 'push') { s.textContent = 'Menghubungkan...'; const ok = await pushNow(); s.textContent = ok ? 'Terkirim ✅ ' + hhmm() : ST_MSG; return }
+                if (!confirm('Data di perangkat ini akan diganti dengan data dari Spreadsheet. Lanjut?')) return;
+                s.textContent = 'Mengambil data...'; setSt('busy', 'Mengambil data...');
+                try {
+                    const d = await (await fetch(u)).json(); if (!d || !d.pk) throw new Error('Spreadsheet masih kosong, kirim data dulu');
+                    Object.assign(S, { foods: d.foods, pk: d.pk, orders: d.orders || [], shop: d.shop || [] }); save(true); setSt('ok', 'Terhubung ke Spreadsheet'); s.textContent = 'Data berhasil diambil ✅'
+                }
+                catch (e) { setSt('err', 'Gagal mengambil: ' + (e.message || 'tidak tersambung')); s.textContent = ST_MSG }
+            }
+            function exp() { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(S)], { type: 'application/json' })); a.download = 'dapur-mpok-di-' + today() + '.json'; a.click() }
+            theme(); go('home');
+            if (fresh) {
+                loading = true; (async () => {
+                    setSt('busy', 'Memuat data...'); try {
+                        const t = await (await fetch(S.set.url)).text(); setSt('ok', 'Terhubung ke Spreadsheet');
+                        try { const d = JSON.parse(t); if (d && d.pk && d.pk.length) { Object.assign(S, { foods: d.foods, pk: d.pk, orders: d.orders || [], shop: d.shop || [] }); save(true); go(tab); toast('Data dimuat dari Spreadsheet ✅') } } catch (e) { }
+                    }
+                        catch (e) { setSt('err', 'Gagal terhubung: ' + (e.message || 'periksa alamat & izin')) } loading = false
+                })()
+            } else ping();
+    </script>
+</body>
+
+</html>
