@@ -71,7 +71,7 @@
         }
 
         .dot.busy {
-            background: #f5b301;
+            background: #fff;
             animation: pl 1s infinite
         }
 
@@ -569,15 +569,58 @@
             margin-left: 1px
         }
 
+        .prep-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 11px 12px;
+            margin-bottom: 7px;
+            border: 1px solid var(--bd);
+            border-radius: 14px;
+            background: var(--card);
+            color: var(--tx);
+            box-shadow: var(--sh)
+        }
+
+        .prep-row input {
+            flex: 0 0 20px;
+            width: 20px;
+            height: 20px;
+            margin: 0;
+            accent-color: var(--pri)
+        }
+
+        .prep-row .prep-name {
+            flex: 1;
+            font-size: 15px;
+            font-weight: 700
+        }
+
+        .prep-row b {
+            font-size: 19px
+        }
+
+        .prep-row small {
+            color: var(--mut);
+            font-size: 13px;
+            font-weight: 500
+        }
+
+        .prep-row.done .prep-name {
+            text-decoration: line-through;
+            opacity: .65
+        }
+
         .det-btn {
             width: 100%;
+            min-height: 40px;
             border: 0;
             border-radius: 10px;
-            padding: 5px 12px;
+            padding: 9px 12px;
             background: var(--pri);
             color: #fff;
             font: inherit;
-            font-size: 11.5px;
+            font-size: 13px;
             font-weight: 700;
             cursor: pointer;
             display: flex;
@@ -892,9 +935,9 @@
             const F = ['Nasi Uduk', 'Nasi Kuning', 'Ayam Goreng', 'Telur Dadar', 'Orek Tempe', 'Bihun Goreng', 'Sambal Kacang', 'Kerupuk', 'Timun'];
             S = { foods: F.map((n, i) => ({ id: 'f' + i, name: n })), pk: [{ id: 'p1', name: 'Paket Nasduk', items: ['f0', 'f2', 'f3', 'f4', 'f7'], price: 15000, color: '#1f8a5b' }, { id: 'p2', name: 'Paket Naskun', items: ['f1', 'f2', 'f3', 'f5', 'f7'], price: 15000, color: '#f5b301' }], orders: [], shop: [], set: { theme: 'auto', url: '' } }
         }
-        S.set = S.set || { theme: 'auto', url: '' }; if (!S.set.url) S.set.url = DEF_URL;
+        S.set = S.set || { theme: 'auto', url: '' }; if (!S.set.url) S.set.url = DEF_URL; S.prep = S.prep || {};
         const save = np => { try { localStorage.setItem(K, JSON.stringify(S)) } catch (e) { } if (!np) autoPush() };
-        let ST = 'off', ST_MSG = '', loading = false, pt;
+        let ST = 'off', ST_MSG = '', loading = false, pt, localUnsynced = false, localVersion = 0, refreshing = false;
         function setSt(s, m) { ST = s; ST_MSG = m || ''; const d = $('#dot'); if (d) { d.className = 'dot ' + s; d.title = m || '' } }
         const hhmm = () => new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
         async function ping() {
@@ -902,19 +945,42 @@
             if (navigator.onLine === false) return setSt('err', 'Tidak ada internet');
             setSt('busy', 'Memeriksa koneksi...'); try { await fetch(u); setSt('ok', 'Terhubung ke Spreadsheet') } catch (e) { setSt('err', 'Gagal terhubung: ' + (e.message || 'periksa alamat & izin')) }
         }
+        let pushTask = Promise.resolve();
         async function pushNow() {
             const u = (S.set.url || '').trim(); if (!u) { setSt('off', 'Alamat Spreadsheet belum diatur'); return false } if (loading) return false;
-            setSt('busy', 'Menyimpan ke Spreadsheet...');
-            try {
-                const rows = S.orders.map(o => [o.date, o.due, o.broker, o.cust, o.lines.map(x => x.q + '× ' + x.n).join(', ') + (o.note ? ' (' + o.note + ')' : ''), o.total]);
-                const r = await fetch(u, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ data: { foods: S.foods, pk: S.pk, orders: S.orders, shop: S.shop }, rows }) });
-                if (!(await r.text()).includes('ok')) throw new Error('jawaban server tidak sesuai, periksa izin "Siapa saja"');
-                setSt('ok', 'Tersimpan ' + hhmm()); return true
-            } catch (e) { setSt('err', 'Gagal menyimpan: ' + (e.message || 'tidak tersambung') + ' (' + location.protocol + '//' + (location.host || 'file') + ')'); return false }
+            const task = pushTask.catch(() => false).then(async () => {
+                setSt('busy', 'Menyimpan ke Spreadsheet...');
+                try {
+                    const version = localVersion;
+                    const rows = S.orders.map(o => [o.date, o.due, o.broker, o.cust, o.lines.map(x => x.q + '× ' + x.n).join(', ') + (o.note ? ' (' + o.note + ')' : ''), o.total]);
+                    const r = await fetch(u, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ data: { foods: S.foods, pk: S.pk, orders: S.orders, shop: S.shop, prep: S.prep }, rows }) });
+                    if (!(await r.text()).includes('ok')) throw new Error('jawaban server tidak sesuai, periksa izin "Siapa saja"');
+                    if (version === localVersion) localUnsynced = false;
+                    setSt('ok', 'Tersimpan ' + hhmm()); return true
+                } catch (e) { setSt('err', 'Gagal menyimpan: ' + (e.message || 'tidak tersambung') + ' (' + location.protocol + '//' + (location.host || 'file') + ')'); return false }
+            });
+            pushTask = task;
+            return task
         }
-        function autoPush() { clearTimeout(pt); if (!(S.set.url || '').trim()) return setSt('off', 'Alamat Spreadsheet belum diatur'); setSt('busy', 'Menyimpan ke Spreadsheet...'); pt = setTimeout(pushNow, 1200) }
+        function autoPush() { localVersion++; localUnsynced = true; clearTimeout(pt); if (!(S.set.url || '').trim()) return setSt('off', 'Alamat Spreadsheet belum diatur'); setSt('busy', 'Menyimpan ke Spreadsheet...'); pt = setTimeout(() => { pt = undefined; pushNow() }, 400) }
+        async function refreshFromSpreadsheet() {
+            const u = (S.set.url || '').trim(), active = document.activeElement;
+            if (!u || refreshing || loading || localUnsynced || pt || ST === 'busy' || document.hidden || ['INPUT', 'TEXTAREA', 'SELECT'].includes(active && active.tagName)) return;
+            refreshing = true;
+            try {
+                const d = await (await fetch(u)).json(); if (!d || !d.pk) return;
+                const remote = { foods: d.foods || [], pk: d.pk, orders: d.orders || [], shop: d.shop || [], prep: d.prep || {} };
+                const current = { foods: S.foods, pk: S.pk, orders: S.orders, shop: S.shop, prep: S.prep || {} };
+                if (JSON.stringify(remote) !== JSON.stringify(current)) {
+                    Object.assign(S, remote); save(true);
+                    ({ home: vHome, order: vOrder, rec: vRec, pack: vPack, shop: vShop, rep: vRep, set: vSet })[tab]();
+                    setSt('ok', 'Data diperbarui otomatis ' + hhmm())
+                } else if (ST === 'err') setSt('ok', 'Terhubung ke Spreadsheet')
+            } catch (e) { if (ST !== 'busy') setSt('err', 'Gagal mengambil pembaruan: ' + (e.message || 'periksa koneksi')) }
+            finally { refreshing = false }
+        }
         function dotTap() { toast(ST_MSG || 'Status koneksi'); if (ST === 'err') pushNow(); else if (ST === 'off' && S.set.url) ping() }
-        addEventListener('online', ping); addEventListener('offline', () => setSt('err', 'Tidak ada internet')); setInterval(() => { if (ST !== 'busy' && !document.hidden) ping() }, 90000);
+        addEventListener('online', ping); addEventListener('offline', () => setSt('err', 'Tidak ada internet')); setInterval(() => { if (ST !== 'busy' && !document.hidden) ping() }, 90000); setInterval(refreshFromSpreadsheet, 10000);
         const toast = m => { const t = $('#t'); t.textContent = m; t.className = 'on'; clearTimeout(toast.i); toast.i = setTimeout(() => t.className = '', 1800) };
         const theme = () => { const t = S.set.theme; t === 'auto' ? document.documentElement.removeAttribute('data-theme') : document.documentElement.dataset.theme = t };
         const TABS = [['home', '🏠', 'Utama'], ['order', '🧾', 'Pesanan'], ['rec', '📋', 'Rekap'], ['pack', '📦', 'Paket'], ['shop', '🛒', 'Belanja'], ['rep', '📊', 'Laporan'], ['set', '⚙️', 'Setelan']];
@@ -938,9 +1004,31 @@
             };
 
             /* ---------- UTAMA ---------- */
-            let OD = {};
+            let OD = {}, HOME_MODE = 'summary';
             function togDet(d, b) { OD[d] = !OD[d]; const el = $('#det-' + d); if (el) el.hidden = !OD[d]; b.textContent = OD[d] ? '▴ Rincian ▴' : '▾ Rincian ▾' }
+            function setHomeMode(mode) { HOME_MODE = mode; vHome() }
+            function prepInfo(orders) {
+                const counts = {};
+                orders.forEach(o => o.lines.forEach(line => {
+                    const pack = S.pk.find(p => p.name === line.n);
+                    if (!pack) return;
+                    (Array.isArray(pack.items) ? pack.items : []).forEach(id => {
+                        if (S.foods.some(f => f.id === id)) counts[id] = (counts[id] || 0) + (+line.q || 0);
+                    });
+                }));
+                const foods = S.foods.filter(f => counts[f.id] > 0);
+                return { counts, foods, total: foods.reduce((sum, f) => sum + counts[f.id], 0) }
+            }
+            function prepChecklist(d, orders) {
+                const { counts, foods } = prepInfo(orders);
+                if (!foods.length) return '<div class=emp>Belum ada rincian bahan untuk tanggal ini</div>';
+                return foods.map(f => {
+                    const done = !!(S.prep[d] && S.prep[d][f.id]);
+                    return `<label class="prep-row ${done ? 'done' : ''}"><input type=checkbox ${done ? 'checked' : ''} onchange="togglePrep('${d}','${f.id}')"><span class=prep-name>${esc(f.name)}</span><b>${counts[f.id]}<small>&nbsp;pcs</small></b></label>`
+                }).join('')
+            }
             function vHome() {
+                S.prep = S.prep || {};
                 const tdy = today();
                 const activeOrders = S.orders.filter(o => o.due >= tdy && !o.dl);
                 const dates = [...new Set(activeOrders.map(o => o.due))].sort();
@@ -953,11 +1041,21 @@
                     return `<section class=day-sec>
 <div class=day-hd><div><div class=day-n>${esc(fDay(d))}</div><div class=day-d>${esc(fDateShort(d))}</div></div><div class=day-tot><small>Total</small><b>${tot} pcs</b></div></div>
 ${ks.map(k => `<div class="rc h" style="--c:${col(k)}"><span>${esc(k)}</span><b>${bp[k]}<small>pcs</small></b></div>`).join('')}
-<button class=det-btn onclick="togDet('${d}',this)">${OD[d] ? '▴ Rincian ▴' : '▾ Rincian ▾'}</button>
+<button class=det-btn onclick="togDet('${d}',this)">${OD[d] ? '▴ Rincian Pesanan' : '▾ Rincian Pesanan'}</button>
 <div class="card det-box" id="det-${d}" ${OD[d] ? '' : 'hidden'}>${L.map(o => `<div class=bk><span><b>${esc(o.broker || o.cust || '-')}</b>${o.broker && o.cust ? ' · ' + esc(o.cust) : ''}<small style="display:block;color:var(--mut)">${o.lines.map(x => x.q + '× ' + esc(x.n)).join('<br>')}${o.note ? '<br><span class="order-note">📝 ' + esc(o.note) + '</span>' : ''}</small></span><span style="text-align:right;font-size:12px;white-space:nowrap">${o.dl ? '✅ Antar' : '🚚 Belum'}<br>${o.pd ? '✅ Lunas' : '💰 Belum'}</span></div>`).join('')}</div>
 </section>`}).join('')
                     : `<div class=card><div class=emp>Belum ada pesanan mendatang<br><button class="b s" style="margin-top:10px" onclick="go('order')">＋ Tambah Pesanan</button></div></div>`;
-                $('#v').innerHTML = `<h2 class=htitle>Pesanan Mpok Di</h2>${body}`
+                const packageBody = dates.length ? `<p style="margin:0 2px 12px;color:var(--mut);font-size:13px">Checklist bahan dari pesanan yang belum diantarkan.</p>${dates.map(d => {
+                    const L = activeOrders.filter(o => o.due === d), { total } = prepInfo(L);
+                    return `<section class=day-sec><div class=day-hd><div><div class=day-n>${esc(fDay(d))}</div><div class=day-d>${esc(fDateShort(d))}</div></div><div class=day-tot><small>Total bahan</small><b>${total} pcs</b></div></div><div class=card>${prepChecklist(d, L)}</div></section>`
+                }).join('')}` : `<div class=card><div class=emp>Belum ada paket yang perlu disiapkan</div></div>`;
+                $('#v').innerHTML = `<h2 class=htitle>Ringkasan Pesanan</h2><div class=seg><button class="${HOME_MODE === 'summary' ? 'on' : ''}" onclick="setHomeMode('summary')">Ringkasan</button><button class="${HOME_MODE === 'packages' ? 'on' : ''}" onclick="setHomeMode('packages')">Rincian Paket</button></div>${HOME_MODE === 'packages' ? packageBody : body}`
+            }
+            function togglePrep(date, foodId) {
+                S.prep = S.prep || {};
+                S.prep[date] = S.prep[date] || {};
+                S.prep[date][foodId] = !S.prep[date][foodId];
+                save(); vHome()
             }
 
             /* ---------- PESANAN ---------- */
@@ -1136,7 +1234,7 @@ function doGet(){return ContentService.createTextOutput(sh(SpreadsheetApp.getAct
 function sh(ss,n){return ss.getSheetByName(n)||ss.insertSheet(n)}`;
             function vSet() {
                 $('#v').innerHTML = `<h3>Sinkronisasi Google Spreadsheet</h3><div class=card><label>Alamat Web App (Apps Script)<input id=su type=url placeholder="https://script.google.com/macros/s/.../exec" value="${esc(S.set.url)}" onchange="S.set.url=this.value.trim();save(true);ping()"></label>
-<button class="b w" onclick="sync('push')">⬆️ Kirim data ke Spreadsheet</button><button class="b s w" onclick="sync('pull')">⬇️ Ambil data dari Spreadsheet</button><p id=ss style="color:var(--mut);font-size:12px"></p><p style="font-size:12px;color:var(--mut)">Lingkaran di pojok kanan atas: 🟢 terhubung · 🟡 sedang menyimpan · 🔴 gagal terhubung (ketuk untuk coba lagi) · ⚪ alamat belum diatur. Data otomatis tersimpan ke Spreadsheet setiap ada perubahan.</p>
+<button class="b w" onclick="sync('push')">⬆️ Kirim data ke Spreadsheet</button><button class="b s w" onclick="sync('pull')">⬇️ Ambil data dari Spreadsheet sekarang</button><p id=ss style="color:var(--mut);font-size:12px"></p><p style="font-size:12px;color:var(--mut)">Lingkaran di pojok kanan atas: 🟢 terhubung · ⚪ berkedip saat menyimpan · 🔴 gagal terhubung (ketuk untuk coba lagi) · ⚪ redup bila alamat belum diatur. Data otomatis tersimpan dan diperiksa dari Spreadsheet setiap 10 detik. Saat sedang mengetik atau menyimpan, pembaruan ditunda agar isian tidak tertimpa.</p>
 <details><summary style="color:var(--pri);font-weight:600">Cara menyambungkan</summary><ol style="padding-left:18px;color:var(--mut);font-size:13px"><li>Buka Google Sheets (mis. dbase_di) → Ekstensi → Apps Script.</li><li>Hapus isi, tempel kode di bawah, lalu simpan.</li><li>Terapkan → Deployment baru → Aplikasi web; akses: <b>Siapa saja</b>.</li><li>Salin URL-nya, tempel di kolom di atas.</li></ol><textarea readonly id=gs onclick=this.select()>${esc(GS)}</textarea><button class="b s w" onclick="copyGS()">Salin kode</button></details></div>
 <h3>Cadangan</h3><div class=card><button class="b s w" style="margin:0" onclick=exp()>Unduh cadangan (.json)</button></div>
 <p class=emp>Dapur Mpok Di · data tersimpan di perangkat ini</p>`
@@ -1145,11 +1243,13 @@ function sh(ss,n){return ss.getSheetByName(n)||ss.insertSheet(n)}`;
             async function sync(m) {
                 const u = (S.set.url || '').trim(), s = $('#ss'); if (!u) return toast('Isi alamat Web App dulu');
                 if (m === 'push') { s.textContent = 'Menghubungkan...'; const ok = await pushNow(); s.textContent = ok ? 'Terkirim ✅ ' + hhmm() : ST_MSG; return }
+                if (ST === 'busy') return toast('Tunggu proses simpan selesai dulu');
                 if (!confirm('Data di perangkat ini akan diganti dengan data dari Spreadsheet. Lanjut?')) return;
+                clearTimeout(pt); pt = undefined; localUnsynced = false;
                 s.textContent = 'Mengambil data...'; setSt('busy', 'Mengambil data...');
                 try {
                     const d = await (await fetch(u)).json(); if (!d || !d.pk) throw new Error('Spreadsheet masih kosong, kirim data dulu');
-                    Object.assign(S, { foods: d.foods, pk: d.pk, orders: d.orders || [], shop: d.shop || [] }); save(true); setSt('ok', 'Terhubung ke Spreadsheet'); s.textContent = 'Data berhasil diambil ✅'
+                    Object.assign(S, { foods: d.foods || [], pk: d.pk, orders: d.orders || [], shop: d.shop || [], prep: d.prep || {} }); save(true); ({ home: vHome, order: vOrder, rec: vRec, pack: vPack, shop: vShop, rep: vRep, set: vSet })[tab](); setSt('ok', 'Terhubung ke Spreadsheet'); $('#ss').textContent = 'Data berhasil diambil ✅'
                 }
                 catch (e) { setSt('err', 'Gagal mengambil: ' + (e.message || 'tidak tersambung')); s.textContent = ST_MSG }
             }
@@ -1159,7 +1259,7 @@ function sh(ss,n){return ss.getSheetByName(n)||ss.insertSheet(n)}`;
                 loading = true; (async () => {
                     setSt('busy', 'Memuat data...'); try {
                         const t = await (await fetch(S.set.url)).text(); setSt('ok', 'Terhubung ke Spreadsheet');
-                        try { const d = JSON.parse(t); if (d && d.pk && d.pk.length) { Object.assign(S, { foods: d.foods, pk: d.pk, orders: d.orders || [], shop: d.shop || [] }); save(true); go(tab); toast('Data dimuat dari Spreadsheet ✅') } } catch (e) { }
+                        try { const d = JSON.parse(t); if (d && d.pk && d.pk.length) { Object.assign(S, { foods: d.foods, pk: d.pk, orders: d.orders || [], shop: d.shop || [], prep: d.prep || {} }); save(true); go(tab); toast('Data dimuat dari Spreadsheet ✅') } } catch (e) { }
                     }
                         catch (e) { setSt('err', 'Gagal terhubung: ' + (e.message || 'periksa alamat & izin')) } loading = false
                 })()
