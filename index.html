@@ -462,6 +462,35 @@
             font-weight: 700
         }
 
+        .order-broker {
+            margin: 12px 0 16px
+        }
+
+        .order-broker-hd {
+            width: 100%;
+            min-height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            border: 0;
+            border-radius: 12px;
+            background: #2181cf;
+            color: #fff;
+            font: inherit;
+            font-size: 19px;
+            font-weight: 800;
+            cursor: pointer
+        }
+
+        .order-broker-bd {
+            padding-top: 8px
+        }
+
+        .order-broker-bd[hidden] {
+            display: none
+        }
+
         .rc {
             display: flex;
             justify-content: space-between;
@@ -1113,15 +1142,23 @@ ${ks.map(k => `<div class="rc h" style="--c:${col(k)}"><span>${esc(k)}</span><b>
                 S.orders.push({ id: uid(), date: D.date, due: D.due, broker: D.broker.trim(), cust: D.cust.trim(), note: (D.note || '').trim(), lines, total: dTotal(), dl: false, pd: false });
                 save(); D.q = {}; D.cust = ''; D.note = ''; OG = {}; toast('Pesanan tersimpan ✅'); vOrder()
             }
-            let F = 'todo';
+            let F = 'todo', OLG = {}, OLG_READY = false;
+            function toggleOrderGroup(button) { const name = button.dataset.broker; OLG[name] = !OLG[name]; ordList() }
             function ordList() {
                 const pend = o => !o.dl || !o.pd, N = S.orders;
                 const fs = { todo: ['Belum beres', pend], dl: ['Belum diantar', o => !o.dl], pd: ['Belum dibayar', o => !o.pd], day: ['Tanggal ' + D.date.slice(5).split('-').reverse().join('/'), o => o.date === D.date], all: ['Semua', () => true] };
                 $('#fl').innerHTML = Object.entries(fs).map(([k, v]) => { const c = N.filter(v[1]).length; return `<button class="fb ${F === k ? 'on' : ''}" onclick="F='${k}';ordList()">${v[0]} (${c})</button>` }).join('');
                 const l = N.filter(fs[F][1]).sort((a, b) => (a.due > b.due ? 1 : a.due < b.due ? -1 : 0) || (a.id < b.id ? 1 : -1));
                 $('#sm').textContent = l.length ? `${l.length} pesanan · belum dibayar ${rp(l.filter(o => !o.pd).reduce((a, o) => a + o.total, 0))} · belum diantar ${l.filter(o => !o.dl).length} pesanan` : '';
-                $('#ol').innerHTML = l.length ? l.map(o => `<div class=card style="margin-bottom:10px"><div class=li style="border:0;padding:0"><span><b>${esc(o.broker || o.cust)}</b>${o.broker && o.cust ? ' · ' + esc(o.cust) : ''}<i class=m>${o.lines.map(x => x.q + '× ' + esc(x.n)).join(', ')}${o.note ? '<br><span class="order-note">📝 ' + esc(o.note) + '</span>' : ''}<br>Deadline ${fd(o.due)}${!o.dl && o.due < today() ? ' <span class=late>· lewat deadline</span>' : ''}</i></span><b>${rp(o.total)}</b><button class=ic onclick="delOrder('${o.id}')">✕</button></div>
-<div class=tg><button class="t ${o.dl ? 'y' : ''}" onclick="tog('${o.id}','dl')">${o.dl ? '✅ Sudah diantar' : '🚚 Belum diantar'}</button><button class="t ${o.pd ? 'y' : ''}" onclick="tog('${o.id}','pd')">${o.pd ? '✅ Sudah dibayar' : '💰 Belum dibayar'}</button></div></div>`).join('') : '<div class=emp>' + (F === 'all' || F === 'day' ? 'Belum ada pesanan' : 'Semua beres 🎉') + '</div>'
+                if (!l.length) { $('#ol').innerHTML = '<div class=emp>' + (F === 'all' || F === 'day' ? 'Belum ada pesanan' : 'Semua beres 🎉') + '</div>'; return }
+                const groups = new Map();
+                l.forEach(o => { const name = o.broker || o.cust || 'Tanpa perantara'; if (!groups.has(name)) groups.set(name, []); groups.get(name).push(o) });
+                const brokerNames = [...groups.keys()];
+                if (!OLG_READY && brokerNames.length) { OLG[brokerNames[0]] = true; OLG_READY = true }
+                $('#ol').innerHTML = [...groups.entries()].map(([name, orders]) => {
+                    const open = !!OLG[name];
+                    return `<section class=order-broker><button class=order-broker-hd data-broker="${esc(name)}" aria-expanded="${open}" onclick="toggleOrderGroup(this)"><span>${open ? '▾' : '▴'}</span>${esc(name)}<span>${open ? '▾' : '▴'}</span></button><div class=order-broker-bd ${open ? '' : 'hidden'}>${orders.map(o => `<div class=card style="margin-bottom:10px"><div class=li style="border:0;padding:0"><span><b>${o.broker && o.cust ? esc(o.broker) + ' · ' + esc(o.cust) : esc(o.cust || o.broker || '-')}</b><i class=m>${o.lines.map(x => x.q + '× ' + esc(x.n)).join(', ')}${o.note ? '<br><span class="order-note">📝 ' + esc(o.note) + '</span>' : ''}<br>Deadline ${fd(o.due)}${!o.dl && o.due < today() ? ' <span class=late>· lewat deadline</span>' : ''}</i></span><b>${rp(o.total)}</b><button class=ic onclick="delOrder('${o.id}')">✕</button></div><div class=tg><button class="t ${o.dl ? 'y' : ''}" onclick="tog('${o.id}','dl')">${o.dl ? '✅ Sudah diantar' : '🚚 Belum diantar'}</button><button class="t ${o.pd ? 'y' : ''}" onclick="tog('${o.id}','pd')">${o.pd ? '✅ Sudah dibayar' : '💰 Belum dibayar'}</button></div></div>`).join('')}</div></section>`
+                }).join('')
             }
             function tog(id, k) { const o = S.orders.find(o => o.id === id); o[k] = !o[k]; save(); ordList() }
             function delOrder(id) { if (confirm('Hapus pesanan ini?')) { S.orders = S.orders.filter(o => o.id !== id); save(); ordList() } }
