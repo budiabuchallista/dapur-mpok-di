@@ -258,6 +258,59 @@
             display: none
         }
 
+        .pack-page > .pk-acc {
+            margin: 18px 0 16px
+        }
+
+        .pack-page .pk-hd {
+            min-height: 38px;
+            padding: 9px 12px;
+            border-radius: 10px;
+            font-size: 13px;
+        }
+
+        .pack-page .pk-acc.on .pk-hd {
+            border-radius: 10px 10px 0 0
+        }
+
+        .pack-page .pk-bd {
+            padding: 10px;
+            border-radius: 0 0 14px 14px;
+        }
+
+        .food-add {
+            grid-template-columns: minmax(0, 1fr) 44px;
+            margin: 0;
+            gap: 8px;
+        }
+
+        .food-add input {
+            min-width: 0;
+            padding: 9px 10px;
+        }
+
+        .food-add .b {
+            padding: 8px 10px;
+        }
+
+        .food-inventory {
+            margin-top: 10px;
+        }
+
+        .food-inventory summary {
+            color: var(--mut);
+            font-size: 12px;
+            cursor: pointer;
+        }
+
+        .food-inventory .chips {
+            margin-top: 8px;
+        }
+
+        .pack-page > h3 {
+            margin-top: 0;
+        }
+
         .ord-grp-bd {
             display: flex;
             flex-direction: column;
@@ -338,7 +391,7 @@
             position: fixed;
             left: 0;
             right: 0;
-            bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+            bottom: calc(48px + env(safe-area-inset-bottom, 0px));
             padding: 10px 14px;
             background: var(--card);
             border-top: 1px solid var(--bd);
@@ -402,12 +455,17 @@
         nav button {
             flex: 1;
             min-width: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
             border: 0;
             background: none;
             padding: 8px 2px 6px;
             color: var(--mut);
             font: inherit;
-            font-size: 10px
+            font-size: 10px;
+            line-height: 1.15
         }
 
         .fb {
@@ -431,6 +489,133 @@
             flex-wrap: wrap;
             gap: 6px;
             margin-bottom: 10px
+        }
+
+        .ord-date-filter {
+            margin-bottom: 12px;
+            padding: 12px;
+            background: var(--card);
+            border: 1px solid var(--bd);
+            border-radius: 16px;
+            box-shadow: var(--sh)
+        }
+
+        .ord-cal-hd,
+        .ord-cal-ft {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px
+        }
+
+        .ord-cal-summary {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            cursor: pointer;
+            list-style: none
+        }
+
+        .ord-cal-summary::-webkit-details-marker {
+            display: none
+        }
+
+        .ord-cal-summary::after {
+            content: '⌄';
+            color: var(--mut);
+            font-size: 18px;
+            transition: transform .18s
+        }
+
+        .ord-date-filter[open] .ord-cal-summary::after {
+            transform: rotate(180deg)
+        }
+
+        .ord-cal-body {
+            margin-top: 12px
+        }
+
+        .ord-cal-hd {
+            margin-bottom: 10px
+        }
+
+        .ord-cal-hd b {
+            text-transform: capitalize
+        }
+
+        .ord-cal-nav,
+        .ord-cal-clear {
+            border: 1px solid var(--bd);
+            border-radius: 10px;
+            background: var(--bg);
+            color: var(--tx);
+            font: inherit;
+            cursor: pointer
+        }
+
+        .ord-cal-nav {
+            width: 36px;
+            height: 34px;
+            font-size: 20px;
+            line-height: 1
+        }
+
+        .ord-cal-grid {
+            display: grid;
+            grid-template-columns: repeat(7, minmax(0, 1fr));
+            gap: 5px;
+            text-align: center
+        }
+
+        .ord-cal-dow {
+            padding: 3px 0;
+            color: var(--mut);
+            font-size: 11px;
+            font-weight: 700
+        }
+
+        .ord-cal-day,
+        .ord-cal-empty {
+            min-width: 0;
+            height: 36px
+        }
+
+        .ord-cal-day {
+            border: 1px solid transparent;
+            border-radius: 11px;
+            background: var(--bg);
+            color: var(--tx);
+            font: inherit;
+            font-size: 13px;
+            cursor: pointer
+        }
+
+        .ord-cal-day.has-order {
+            border-color: color-mix(in srgb, var(--pri) 45%, var(--bd));
+            background: color-mix(in srgb, var(--pri) 10%, var(--card));
+            box-shadow: var(--sh)
+        }
+
+        .ord-cal-day.selected {
+            border-color: var(--pri);
+            background: var(--pri);
+            color: #fff;
+            font-weight: 700;
+            box-shadow: 0 2px 9px rgba(31, 138, 91, .35)
+        }
+
+        .ord-cal-ft {
+            margin-top: 10px;
+            color: var(--mut);
+            font-size: 12px
+        }
+
+        .ord-cal-clear {
+            padding: 5px 9px;
+            color: var(--pri);
+            font-size: 12px;
+            font-weight: 600
         }
 
         .tg {
@@ -469,9 +654,11 @@
         .order-broker-hd {
             width: 100%;
             min-height: 40px;
+            padding: 6px 14px;
             display: flex;
             align-items: center;
             justify-content: center;
+            flex-wrap: wrap;
             gap: 8px;
             border: 0;
             border-radius: 12px;
@@ -481,6 +668,25 @@
             font-size: 19px;
             font-weight: 800;
             cursor: pointer
+        }
+
+        .order-broker-tot {
+            background: rgba(255, 255, 255, .22);
+            border-radius: 999px;
+            padding: 2px 10px;
+            font-size: 14px;
+            font-weight: 700;
+            white-space: nowrap
+        }
+
+        .order-broker-tot.unpaid {
+            background: #ffe8e6;
+            color: #c62828
+        }
+
+        .order-broker-tot.paid {
+            background: #e4f6ec;
+            color: #157347
         }
 
         .order-broker-bd {
@@ -611,12 +817,25 @@
             box-shadow: var(--sh)
         }
 
+        .prep-chks {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-shrink: 0
+        }
+
         .prep-row input {
             flex: 0 0 20px;
             width: 20px;
             height: 20px;
             margin: 0;
-            accent-color: var(--pri)
+            accent-color: var(--pri);
+            cursor: pointer
+        }
+
+        .prep-row input:disabled {
+            opacity: .35;
+            cursor: not-allowed
         }
 
         .prep-row .prep-name {
@@ -845,6 +1064,17 @@
             color: #fff
         }
 
+        .seg.nav-sub {
+            background: var(--card);
+            border: 1px solid var(--bd);
+            box-shadow: var(--sh)
+        }
+
+        .seg.nav-sub button {
+            padding: 9px 6px;
+            font-size: 13px
+        }
+
         .stat {
             display: grid;
             grid-template-columns: 1fr 1fr;
@@ -1002,7 +1232,7 @@
                 const current = { foods: S.foods, pk: S.pk, orders: S.orders, shop: S.shop, prep: S.prep || {} };
                 if (JSON.stringify(remote) !== JSON.stringify(current)) {
                     Object.assign(S, remote); save(true);
-                    ({ home: vHome, order: vOrder, rec: vRec, pack: vPack, shop: vShop, rep: vRep, set: vSet })[tab]();
+                    renderView(tab);
                     setSt('ok', 'Data diperbarui otomatis ' + hhmm())
                 } else if (ST === 'err') setSt('ok', 'Terhubung ke Spreadsheet')
             } catch (e) { if (ST !== 'busy') setSt('err', 'Gagal mengambil pembaruan: ' + (e.message || 'periksa koneksi')) }
@@ -1012,13 +1242,14 @@
         addEventListener('online', ping); addEventListener('offline', () => setSt('err', 'Tidak ada internet')); setInterval(() => { if (ST !== 'busy' && !document.hidden) ping() }, 90000); setInterval(refreshFromSpreadsheet, 10000);
         const toast = m => { const t = $('#t'); t.textContent = m; t.className = 'on'; clearTimeout(toast.i); toast.i = setTimeout(() => t.className = '', 1800) };
         const theme = () => { const t = S.set.theme; t === 'auto' ? document.documentElement.removeAttribute('data-theme') : document.documentElement.dataset.theme = t };
-        const TABS = [['home', '🏠', 'Utama'], ['order', '🧾', 'Pesanan'], ['rec', '📋', 'Rekap'], ['pack', '📦', 'Paket'], ['shop', '🛒', 'Belanja'], ['rep', '📊', 'Laporan'], ['set', '⚙️', 'Setelan']];
+        const TABS = [['home', '🏠', 'Utama'], ['order', '🧾', 'Pesanan'], ['pack', '📦', 'Paket'], ['shop', '🛒', 'Belanja'], ['rep', '📊', 'Laporan'], ['set', '⚙️', 'Setelan']];
         let tab = 'home';
+        function renderView(t) { ({ home: vHome, order: vOrder, pack: vPack, shop: vShop, rep: vRep, set: vSet })[t]() }
         function rollDay() { const t = today(); if (rollDay.t && rollDay.t !== t) { D.date = t; D.due = tmr(); C.d = tmr(); R.d = t; R.mo = t.slice(0, 7) } rollDay.t = t }
         document.addEventListener('visibilitychange', () => { if (!document.hidden && rollDay.t && rollDay.t !== today()) go(tab) });
         function go(t) {
             rollDay(); tab = t; if (t === 'pack') PO = {}; if (t === 'order') OG = {}; if (t === 'shop') SE = {}; $('#nv').innerHTML = TABS.map(x => `<button class="${x[0] === t ? 'on' : ''}" onclick="go('${x[0]}')"><span>${x[1]}</span>${x[2]}</button>`).join('');
-            ({ home: vHome, order: vOrder, rec: vRec, pack: vPack, shop: vShop, rep: vRep, set: vSet })[t](); scrollTo(0, 0)
+            renderView(t); scrollTo(0, 0)
         }
             const PAL = ['#1f8a5b', '#f5b301', '#e8590c', '#d6453d', '#d6336c', '#7048e8', '#1c7ed6', '#0c8599'];
             const pc = (p, i) => p.color || PAL[i % PAL.length];
@@ -1048,12 +1279,17 @@
                 const foods = S.foods.filter(f => counts[f.id] > 0);
                 return { counts, foods, total: foods.reduce((sum, f) => sum + counts[f.id], 0) }
             }
+            function prepState(d, foodId) {
+                const v = S.prep && S.prep[d] && S.prep[d][foodId];
+                if (v && typeof v === 'object') return { s1: !!v.s1, s2: !!(v.s1 && v.s2) };
+                return { s1: !!v, s2: false };
+            }
             function prepChecklist(d, orders) {
                 const { counts, foods } = prepInfo(orders);
                 if (!foods.length) return '<div class=emp>Belum ada rincian bahan untuk tanggal ini</div>';
                 return foods.map(f => {
-                    const done = !!(S.prep[d] && S.prep[d][f.id]);
-                    return `<label class="prep-row ${done ? 'done' : ''}"><input type=checkbox ${done ? 'checked' : ''} onchange="togglePrep('${d}','${f.id}')"><span class=prep-name>${esc(f.name)}</span><b>${counts[f.id]}<small>&nbsp;pcs</small></b></label>`
+                    const { s1, s2 } = prepState(d, f.id);
+                    return `<div class="prep-row ${s2 ? 'done' : ''}"><div class=prep-chks><input type=checkbox ${s1 ? 'checked' : ''} aria-label="Checklist 1 ${esc(f.name)}" onchange="togglePrep('${d}','${f.id}',1)"><input type=checkbox ${s2 ? 'checked' : ''} ${s1 ? '' : 'disabled'} aria-label="Checklist 2 ${esc(f.name)}" onchange="togglePrep('${d}','${f.id}',2)"></div><span class=prep-name>${esc(f.name)}</span><b>${counts[f.id]}<small>&nbsp;pcs</small></b></div>`
                 }).join('')
             }
             function vHome() {
@@ -1073,23 +1309,30 @@ ${ks.map(k => `<div class="rc h" style="--c:${col(k)}"><span>${esc(k)}</span><b>
 <button class=det-btn onclick="togDet('${d}',this)">${OD[d] ? '▴ Rincian Pesanan' : '▾ Rincian Pesanan'}</button>
 <div class="card det-box" id="det-${d}" ${OD[d] ? '' : 'hidden'}>${L.map(o => `<div class=bk><span><b>${esc(o.broker || o.cust || '-')}</b>${o.broker && o.cust ? ' · ' + esc(o.cust) : ''}<small style="display:block;color:var(--mut)">${o.lines.map(x => x.q + '× ' + esc(x.n)).join('<br>')}${o.note ? '<br><span class="order-note">📝 ' + esc(o.note) + '</span>' : ''}</small></span><span style="text-align:right;font-size:12px;white-space:nowrap">${o.dl ? '✅ Antar' : '🚚 Belum'}<br>${o.pd ? '✅ Lunas' : '💰 Belum'}</span></div>`).join('')}</div>
 </section>`}).join('')
-                    : `<div class=card><div class=emp>Belum ada pesanan mendatang<br><button class="b s" style="margin-top:10px" onclick="go('order')">＋ Tambah Pesanan</button></div></div>`;
+                    : `<div class=card><div class=emp>Belum ada pesanan mendatang<br><button class="b s" style="margin-top:10px" onclick="ORDER_MODE='new';go('order')">＋ Tambah Pesanan</button></div></div>`;
                 const packageBody = dates.length ? `<p style="margin:0 2px 12px;color:var(--mut);font-size:13px">Checklist bahan dari pesanan yang belum diantarkan.</p>${dates.map(d => {
                     const L = activeOrders.filter(o => o.due === d), { total } = prepInfo(L);
                     return `<section class=day-sec><div class=day-hd><div><div class=day-n>${esc(fDay(d))}</div><div class=day-d>${esc(fDateShort(d))}</div></div><div class=day-tot><small>Total bahan</small><b>${total} pcs</b></div></div><div class=card>${prepChecklist(d, L)}</div></section>`
                 }).join('')}` : `<div class=card><div class=emp>Belum ada paket yang perlu disiapkan</div></div>`;
                 $('#v').innerHTML = `<h2 class=htitle>Ringkasan Pesanan</h2><div class=seg><button class="${HOME_MODE === 'summary' ? 'on' : ''}" onclick="setHomeMode('summary')">Ringkasan</button><button class="${HOME_MODE === 'packages' ? 'on' : ''}" onclick="setHomeMode('packages')">Rincian Paket</button></div>${HOME_MODE === 'packages' ? packageBody : body}`
             }
-            function togglePrep(date, foodId) {
+            function togglePrep(date, foodId, step) {
                 S.prep = S.prep || {};
                 S.prep[date] = S.prep[date] || {};
-                S.prep[date][foodId] = !S.prep[date][foodId];
+                const cur = prepState(date, foodId);
+                if (step === 1) {
+                    const next1 = !cur.s1;
+                    S.prep[date][foodId] = { s1: next1, s2: next1 ? cur.s2 : false };
+                } else if (cur.s1) {
+                    S.prep[date][foodId] = { s1: true, s2: !cur.s2 };
+                }
                 save(); vHome()
             }
 
             /* ---------- PESANAN ---------- */
-            let D = { date: today(), due: tmr(), broker: '', cust: '', note: '', q: {} }, OG = {};
+            let D = { date: today(), due: tmr(), broker: '', cust: '', note: '', q: {} }, OG = {}, ORDER_MODE = 'new';
             const dTotal = () => S.pk.reduce((a, p) => a + (D.q[p.id] || 0) * p.price, 0);
+            function setOrderMode(mode) { ORDER_MODE = mode; vOrder(); scrollTo(0, 0) }
             function togGrp(b) {
                 const a = b.closest('.pk-acc'), g = a && a.dataset.grp;
                 if (!a || g == null) return;
@@ -1099,18 +1342,27 @@ ${ks.map(k => `<div class="rc h" style="--c:${col(k)}"><span>${esc(k)}</span><b>
                 b.setAttribute('aria-expanded', String(!!OG[g]));
             }
             function vOrder() {
+                $('#v').innerHTML = `<h2 class=htitle>Pesanan</h2><div class="seg nav-sub"><button class="${ORDER_MODE === 'new' ? 'on' : ''}" onclick="setOrderMode('new')">Pesanan</button><button class="${ORDER_MODE === 'list' ? 'on' : ''}" onclick="setOrderMode('list')">List Pesanan</button><button class="${ORDER_MODE === 'rec' ? 'on' : ''}" onclick="setOrderMode('rec')">Rekap</button></div><div id=ord-sub></div>`;
+                if (ORDER_MODE === 'list') {
+                    $('#ord-sub').innerHTML = `<div id=ord-cal></div><div id=sm style="color:var(--mut);font-size:12px;margin:0 2px 8px"></div><div id=ol></div>`;
+                    ordList();
+                    return;
+                }
+                if (ORDER_MODE === 'rec') {
+                    vRec();
+                    return;
+                }
                 const br = [...new Set(S.orders.map(o => o.broker).filter(Boolean))];
-                $('#v').innerHTML = `<div class=card><div class=row2><label>Tanggal<input type=date id=od value="${D.date}"></label><label>Tanggal deadline<input type=date id=udu value="${D.due}"></label></div>
+                $('#ord-sub').innerHTML = `<div class=card><div class=row2><label>Tanggal<input type=date id=od value="${D.date}"></label><label>Tanggal deadline<input type=date id=udu value="${D.due}"></label></div>
 <label>Nama perantara (yang membawa pesanan rekan)<input id=ob list=bl placeholder="mis. Bu Ani" value="${esc(D.broker)}"></label><datalist id=bl>${br.map(b => `<option value="${esc(b)}">`).join('')}</datalist>
 <label>Nama pemesan (opsional)<input id=oc placeholder="Rekan yang memesan" value="${esc(D.cust)}"></label>
 <label style="margin:0">Permintaan Tambahan<input id=on placeholder="contoh. Ayamnya Paha Bawah" value="${esc(D.note || '')}"></label></div>
 <h3>Pilih Paket</h3><div class=pk-list id=pg></div>
-<div class=bar><div><small>Total</small><b id=tt></b></div><button class=b onclick=saveOrder()>💾 Simpan</button></div>
-<h3>Daftar pesanan</h3><div class=fl id=fl></div><div id=sm style="color:var(--mut);font-size:12px;margin:0 2px 8px"></div><div id=ol></div>`;
-                $('#od').onchange = e => { D.date = e.target.value; ordList() }; $('#udu').onchange = e => D.due = e.target.value;
+<div class=bar><div><small>Total</small><b id=tt></b></div><button class=b onclick=saveOrder()>💾 Simpan</button></div>`;
+                $('#od').onchange = e => { D.date = e.target.value }; $('#udu').onchange = e => D.due = e.target.value;
                 $('#ob').oninput = e => D.broker = e.target.value; $('#oc').oninput = e => D.cust = e.target.value;
                 $('#on').oninput = e => D.note = e.target.value;
-                cards(); ordList()
+                cards();
             }
             function cards() {
                 if (!S.pk.length) {
@@ -1142,22 +1394,44 @@ ${ks.map(k => `<div class="rc h" style="--c:${col(k)}"><span>${esc(k)}</span><b>
                 S.orders.push({ id: uid(), date: D.date, due: D.due, broker: D.broker.trim(), cust: D.cust.trim(), note: (D.note || '').trim(), lines, total: dTotal(), dl: false, pd: false });
                 save(); D.q = {}; D.cust = ''; D.note = ''; OG = {}; toast('Pesanan tersimpan ✅'); vOrder()
             }
-            let F = 'todo', OLG = {}, OLG_READY = false;
+            let OLG = {}, OF_DATE = '', OF_MONTH = today().slice(0, 7);
             function toggleOrderGroup(button) { const name = button.dataset.broker; OLG[name] = !OLG[name]; ordList() }
+            function shiftOrderMonth(delta) {
+                const [year, month] = OF_MONTH.split('-').map(Number);
+                OF_MONTH = iso(new Date(year, month - 1 + delta, 1)).slice(0, 7);
+                ordList()
+            }
+            function pickOrderDate(date) { OF_DATE = date; ordList() }
+            function clearOrderDate() { OF_DATE = ''; ordList() }
             function ordList() {
-                const pend = o => !o.dl || !o.pd, N = S.orders;
-                const fs = { todo: ['Belum beres', pend], dl: ['Belum diantar', o => !o.dl], pd: ['Belum dibayar', o => !o.pd], day: ['Tanggal ' + D.date.slice(5).split('-').reverse().join('/'), o => o.date === D.date], all: ['Semua', () => true] };
-                $('#fl').innerHTML = Object.entries(fs).map(([k, v]) => { const c = N.filter(v[1]).length; return `<button class="fb ${F === k ? 'on' : ''}" onclick="F='${k}';ordList()">${v[0]} (${c})</button>` }).join('');
-                const l = N.filter(fs[F][1]).sort((a, b) => (a.due > b.due ? 1 : a.due < b.due ? -1 : 0) || (a.id < b.id ? 1 : -1));
+                const N = S.orders;
+                const dateOrders = OF_DATE ? N.filter(o => o.due === OF_DATE) : N;
+                const [calYear, calMonth] = OF_MONTH.split('-').map(Number);
+                const firstWeekday = new Date(calYear, calMonth - 1, 1).getDay();
+                const daysInMonth = new Date(calYear, calMonth, 0).getDate();
+                const monthTitle = new Date(calYear, calMonth - 1, 1).toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
+                const deadlineDates = new Set(N.map(o => o.due).filter(Boolean));
+                const calendarOpen = $('#ord-cal').querySelector('details')?.open || false;
+                const daysHtml = Array(firstWeekday).fill('<span class=ord-cal-empty></span>').join('') + Array.from({ length: daysInMonth }, (_, i) => {
+                    const date = `${OF_MONTH}-${String(i + 1).padStart(2, '0')}`;
+                    const hasDeadline = deadlineDates.has(date);
+                    return `<button type=button class="ord-cal-day ${hasDeadline ? 'has-order' : ''} ${OF_DATE === date ? 'selected' : ''}" aria-label="${i + 1} ${monthTitle}${hasDeadline ? ', ada pesanan deadline ini' : ''}" aria-pressed="${OF_DATE === date}" onclick="pickOrderDate('${date}')">${i + 1}</button>`;
+                }).join('');
+                $('#ord-cal').innerHTML = `<details class=ord-date-filter ${calendarOpen ? 'open' : ''}><summary class=ord-cal-summary><span>📅 Pilih tanggal deadline</span><b>${OF_DATE ? fd(OF_DATE) : 'Semua deadline'}</b></summary><div class=ord-cal-body><div class=ord-cal-hd><button type=button class=ord-cal-nav aria-label="Bulan sebelumnya" onclick="shiftOrderMonth(-1)">‹</button><b>${monthTitle}</b><button type=button class=ord-cal-nav aria-label="Bulan berikutnya" onclick="shiftOrderMonth(1)">›</button></div><div class=ord-cal-grid>${['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'].map(d => `<span class=ord-cal-dow>${d}</span>`).join('')}${daysHtml}</div><div class=ord-cal-ft><span>${OF_DATE ? 'Deadline dipilih: ' + fd(OF_DATE) : 'Pilih tanggal deadline untuk menyaring pesanan'}</span>${OF_DATE ? '<button type=button class=ord-cal-clear onclick="clearOrderDate()">Semua deadline</button>' : ''}</div></div></details>`;
+                const l = dateOrders.sort((a, b) => (a.due > b.due ? 1 : a.due < b.due ? -1 : 0) || (a.id < b.id ? 1 : -1));
                 $('#sm').textContent = l.length ? `${l.length} pesanan · belum dibayar ${rp(l.filter(o => !o.pd).reduce((a, o) => a + o.total, 0))} · belum diantar ${l.filter(o => !o.dl).length} pesanan` : '';
-                if (!l.length) { $('#ol').innerHTML = '<div class=emp>' + (F === 'all' || F === 'day' ? 'Belum ada pesanan' : 'Semua beres 🎉') + '</div>'; return }
+                if (!l.length) { $('#ol').innerHTML = '<div class=emp>' + (OF_DATE ? 'Tidak ada pesanan dengan deadline pada tanggal ini' : 'Belum ada pesanan') + '</div>'; return }
+                const brokerName = o => o.broker || o.cust || 'Tanpa perantara';
                 const groups = new Map();
-                l.forEach(o => { const name = o.broker || o.cust || 'Tanpa perantara'; if (!groups.has(name)) groups.set(name, []); groups.get(name).push(o) });
-                const brokerNames = [...groups.keys()];
-                if (!OLG_READY && brokerNames.length) { OLG[brokerNames[0]] = true; OLG_READY = true }
+                l.forEach(o => { const name = brokerName(o); if (!groups.has(name)) groups.set(name, []); groups.get(name).push(o) });
                 $('#ol').innerHTML = [...groups.entries()].map(([name, orders]) => {
                     const open = !!OLG[name];
-                    return `<section class=order-broker><button class=order-broker-hd data-broker="${esc(name)}" aria-expanded="${open}" onclick="toggleOrderGroup(this)"><span>${open ? '▾' : '▴'}</span>${esc(name)}<span>${open ? '▾' : '▴'}</span></button><div class=order-broker-bd ${open ? '' : 'hidden'}>${orders.map(o => `<div class=card style="margin-bottom:10px"><div class=li style="border:0;padding:0"><span><b>${o.broker && o.cust ? esc(o.broker) + ' · ' + esc(o.cust) : esc(o.cust || o.broker || '-')}</b><i class=m>${o.lines.map(x => x.q + '× ' + esc(x.n)).join(', ')}${o.note ? '<br><span class="order-note">📝 ' + esc(o.note) + '</span>' : ''}<br>Deadline ${fd(o.due)}${!o.dl && o.due < today() ? ' <span class=late>· lewat deadline</span>' : ''}</i></span><b>${rp(o.total)}</b><button class=ic onclick="delOrder('${o.id}')">✕</button></div><div class=tg><button class="t ${o.dl ? 'y' : ''}" onclick="tog('${o.id}','dl')">${o.dl ? '✅ Sudah diantar' : '🚚 Belum diantar'}</button><button class="t ${o.pd ? 'y' : ''}" onclick="tog('${o.id}','pd')">${o.pd ? '✅ Sudah dibayar' : '💰 Belum dibayar'}</button></div></div>`).join('')}</div></section>`
+                    const unpaidOrders = orders.filter(o => !o.pd);
+                    const paidOrders = orders.filter(o => o.pd);
+                    const unpaid = unpaidOrders.reduce((a, o) => a + (+o.total || 0), 0);
+                    const paid = paidOrders.reduce((a, o) => a + (+o.total || 0), 0);
+                    const priceHtml = `${unpaidOrders.length ? `<span class="order-broker-tot unpaid">${rp(unpaid)}</span>` : ''}${paidOrders.length ? `<span class="order-broker-tot paid">${rp(paid)}</span>` : ''}`;
+                    return `<section class=order-broker><button class=order-broker-hd data-broker="${esc(name)}" aria-expanded="${open}" onclick="toggleOrderGroup(this)"><span>${open ? '▾' : '▴'}</span><span>${esc(name)}</span>${priceHtml}<span>${open ? '▾' : '▴'}</span></button><div class=order-broker-bd ${open ? '' : 'hidden'}>${orders.map(o => `<div class=card style="margin-bottom:10px"><div class=li style="border:0;padding:0"><span><b>${o.broker && o.cust ? esc(o.broker) + ' · ' + esc(o.cust) : esc(o.cust || o.broker || '-')}</b><i class=m>${o.lines.map(x => x.q + '× ' + esc(x.n)).join(', ')}${o.note ? '<br><span class="order-note">📝 ' + esc(o.note) + '</span>' : ''}<br>Deadline ${fd(o.due)}${!o.dl && o.due < today() ? ' <span class=late>· lewat deadline</span>' : ''}</i></span><b>${rp(o.total)}</b><button class=ic onclick="delOrder('${o.id}')">✕</button></div><div class=tg><button class="t ${o.dl ? 'y' : ''}" onclick="tog('${o.id}','dl')">${o.dl ? '✅ Sudah diantar' : '🚚 Belum diantar'}</button><button class="t ${o.pd ? 'y' : ''}" onclick="tog('${o.id}','pd')">${o.pd ? '✅ Sudah dibayar' : '💰 Belum dibayar'}</button></div></div>`).join('')}</div></section>`
                 }).join('')
             }
             function tog(id, k) { const o = S.orders.find(o => o.id === id); o[k] = !o[k]; save(); ordList() }
@@ -1166,17 +1440,18 @@ ${ks.map(k => `<div class="rc h" style="--c:${col(k)}"><span>${esc(k)}</span><b>
             /* ---------- PAKET ---------- */
             let PO = {};
             function togPk(id) { PO[id] = !PO[id]; const a = document.getElementById('pk-' + id); if (!a) return; a.classList.toggle('on', !!PO[id]); a.querySelector('.pk-bd').hidden = !PO[id]; a.querySelector('.pk-hd').setAttribute('aria-expanded', String(!!PO[id])) }
+            function toggleFoodList() { togPk('foods') }
             function vPack() {
                 const grps = [...new Set(['Nasi Uduk', 'Nasi Kuning', 'Nasi Uduk Jumat', 'Nasi Kuning Jumat', ...S.pk.map(p => pkGroup(p))])];
-                $('#v').innerHTML = `<h3>Isi paket (daftar makanan)</h3><div class=card><div class=chips>${S.foods.map(f => `<span class="chip x">${esc(f.name)}<button onclick="delFood('${f.id}')">✕</button></span>`).join('') || '<span class=emp>Kosong</span>'}</div>
-<div class=row2 style="grid-template-columns:1fr auto;margin-top:12px;gap:8px"><input id=nf placeholder="Tambah makanan..." style="margin:0"><button class=b onclick=addFood()>＋</button></div></div>
+                if (PO.foods === undefined) PO.foods = true;
+                $('#v').innerHTML = `<div class=pack-page><div class="pk-acc ${PO.foods ? 'on' : ''}" id=pk-foods style="--c:var(--pri)"><button type=button class=pk-hd aria-expanded="${!!PO.foods}" onclick="toggleFoodList()"><span class=pk-t>Isi paket (daftar makanan)</span><span class=pk-ar>▼</span></button><div class="card pk-bd" ${PO.foods ? '' : 'hidden'}><div class="row2 food-add"><input id=nf placeholder="Tambah makanan..." onkeydown="if(event.key==='Enter')addFood()"><button class=b aria-label="Tambah makanan" onclick=addFood()>＋</button></div><details class=food-inventory><summary>Daftar makanan saat ini (${S.foods.length})</summary><div class=chips>${S.foods.map(f => `<span class="chip x">${esc(f.name)}<button aria-label="Hapus ${esc(f.name)}" onclick="delFood('${f.id}')">✕</button></span>`).join('') || '<span class=emp>Kosong</span>'}</div></details></div></div>
 <h3>Paket &amp; Harga</h3><datalist id=gl>${grps.map(g => `<option value="${esc(g)}">`).join('')}</datalist><div class=pk-list>${S.pk.length ? S.pk.map((p, pi) => {
                     const c = pc(p, pi), op = !!PO[p.id]; return `<div class="pk-acc ${op ? 'on' : ''}" id="pk-${p.id}" style="--c:${c}"><button type=button class=pk-hd aria-expanded="${op}" onclick="togPk('${p.id}')"><span class=pk-t>${esc(p.name) || 'Tanpa nama'}</span><span class=pk-ar>▼</span></button><div class="card pk-bd" ${op ? '' : 'hidden'}><label>Nama paket<input value="${esc(p.name)}" oninput="this.closest('.pk-acc').querySelector('.pk-t').textContent=this.value||'Tanpa nama'" onchange="pEdit('${p.id}','name',this.value)"></label>
 <label>Kategori / Grup (halaman Pesanan)<input list=gl placeholder="${esc(pkGroup({ name: p.name }))}" value="${esc(p.group || '')}" onchange="pEdit('${p.id}','group',this.value.trim())"></label>
 <div class=chips style="margin-bottom:12px">${S.foods.map(f => `<label class="chip c" style="margin:0"><input type=checkbox ${p.items.includes(f.id) ? 'checked' : ''} onchange="pTog('${p.id}','${f.id}')">${esc(f.name)}</label>`).join('')}</div>
 <label style="margin-bottom:6px">Warna kartu</label><div class=sws>${PAL.map(cl => `<button class="sw ${c === cl ? 'on' : ''}" style="--c:${cl}" aria-label="Warna ${cl}" onclick="pColor('${p.id}','${cl}',this)"></button>`).join('')}</div>
 <label>Harga (Rp)<input type=number inputmode=numeric value="${p.price}" onchange="pEdit('${p.id}','price',+this.value||0)"></label><button class="b d w" onclick="delPk('${p.id}')">Hapus paket</button></div></div>`}).join('') : '<div class=card><div class=emp>Belum ada paket</div></div>'}</div>
-<button class="b w" onclick=addPk()>＋ Tambah paket</button>`
+<button class="b w" onclick=addPk()>＋ Tambah paket</button></div>`
             }
             function addFood() { const n = $('#nf').value.trim(); if (!n) return; S.foods.push({ id: uid(), name: n }); save(); vPack() }
             function delFood(id) { if (!confirm('Hapus makanan ini dari semua paket?')) return; S.foods = S.foods.filter(f => f.id !== id); S.pk.forEach(p => p.items = p.items.filter(i => i !== id)); save(); vPack() }
@@ -1195,7 +1470,7 @@ ${ks.map(k => `<div class="rc h" style="--c:${col(k)}"><span>${esc(k)}</span><b>
                 const col = n => { const i = S.pk.findIndex(p => p.name === n); return i < 0 ? PAL[0] : pc(S.pk[i], i) };
                 const ks = Object.keys(bp);
                 RT = 'Rekap pesanan ' + (C.m === 'd' ? 'deadline ' + fd(C.d) : 'semua yang akan datang') + '\n' + ks.map(k => k + ' --> ' + bp[k] + ' box').join('\n') + '\nTotal ' + tot + ' box';
-                $('#v').innerHTML = `<div class=seg><button class="${C.m === 'd' ? 'on' : ''}" onclick="C.m='d';vRec()">Per tanggal deadline</button><button class="${C.m === 'a' ? 'on' : ''}" onclick="C.m='a';vRec()">Semua mendatang</button></div>
+                ($('#ord-sub') || $('#v')).innerHTML = `<div class=seg><button class="${C.m === 'd' ? 'on' : ''}" onclick="C.m='d';vRec()">Per tanggal deadline</button><button class="${C.m === 'a' ? 'on' : ''}" onclick="C.m='a';vRec()">Semua mendatang</button></div>
 ${C.m === 'd' ? `<label>Tanggal deadline<input type=date value="${C.d}" onchange="C.d=this.value;vRec()"></label>` : ''}
 <div class=stat><div class=w><small>Total yang harus dibuat</small><b>${tot} box</b></div><div><small>Jumlah pesanan</small><b>${L.length}</b></div><div><small>Jenis paket</small><b>${ks.length}</b></div></div>
 ${ks.map(k => `<div class=rc style="--c:${col(k)}"><span>${esc(k)}</span><b>${bp[k]} <small>box</small></b></div>`).join('') || '<div class=emp>Belum ada pesanan untuk pilihan ini</div>'}
@@ -1286,7 +1561,7 @@ function sh(ss,n){return ss.getSheetByName(n)||ss.insertSheet(n)}`;
                 s.textContent = 'Mengambil data...'; setSt('busy', 'Mengambil data...');
                 try {
                     const d = await (await fetch(u)).json(); if (!d || !d.pk) throw new Error('Spreadsheet masih kosong, kirim data dulu');
-                    Object.assign(S, { foods: d.foods || [], pk: d.pk, orders: d.orders || [], shop: d.shop || [], prep: d.prep || {} }); save(true); ({ home: vHome, order: vOrder, rec: vRec, pack: vPack, shop: vShop, rep: vRep, set: vSet })[tab](); setSt('ok', 'Terhubung ke Spreadsheet'); $('#ss').textContent = 'Data berhasil diambil ✅'
+                    Object.assign(S, { foods: d.foods || [], pk: d.pk, orders: d.orders || [], shop: d.shop || [], prep: d.prep || {} }); save(true); renderView(tab); setSt('ok', 'Terhubung ke Spreadsheet'); $('#ss').textContent = 'Data berhasil diambil ✅'
                 }
                 catch (e) { setSt('err', 'Gagal mengambil: ' + (e.message || 'tidak tersambung')); s.textContent = ST_MSG }
             }
