@@ -1040,10 +1040,63 @@
             padding: 9px 10px
         }
 
+        .shop-history {
+            margin-top: 12px
+        }
+
+        .shop-history summary {
+            padding: 12px;
+            border: 1px solid var(--bd);
+            border-radius: 14px;
+            background: var(--card);
+            color: var(--pri);
+            font-weight: 700;
+            cursor: pointer
+        }
+
+        .sh-history-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 0;
+            border-bottom: 1px solid var(--bd)
+        }
+
+        .sh-history-row:last-child {
+            border: 0
+        }
+
+        .sh-history-info {
+            flex: 1;
+            min-width: 0
+        }
+
+        .sh-history-info b {
+            display: block
+        }
+
+        .sh-history-info small {
+            display: block;
+            color: var(--mut);
+            font-size: 12px
+        }
+
+        .sh-repeat {
+            flex-shrink: 0;
+            padding: 7px 10px
+        }
+
         .ic.m {
             color: var(--mut);
             font-size: 15px;
             padding: 4px
+        }
+
+        .ic.edit {
+            color: var(--pri);
+            font-size: 18px;
+            padding: 4px;
+            flex-shrink: 0
         }
 
         .seg {
@@ -1199,9 +1252,9 @@
         let S, fresh = false; try { fresh = !localStorage.getItem(K); S = JSON.parse(localStorage.getItem(K)) } catch (e) { }
         if (!S || !S.pk) {
             const F = ['Nasi Uduk', 'Nasi Kuning', 'Ayam Goreng', 'Telur Dadar', 'Orek Tempe', 'Bihun Goreng', 'Sambal Kacang', 'Kerupuk', 'Timun'];
-            S = { foods: F.map((n, i) => ({ id: 'f' + i, name: n })), pk: [{ id: 'p1', name: 'Paket Nasduk', items: ['f0', 'f2', 'f3', 'f4', 'f7'], price: 15000, color: '#1f8a5b' }, { id: 'p2', name: 'Paket Naskun', items: ['f1', 'f2', 'f3', 'f5', 'f7'], price: 15000, color: '#f5b301' }], orders: [], shop: [], set: { theme: 'auto', url: '' } }
+            S = { foods: F.map((n, i) => ({ id: 'f' + i, name: n })), pk: [{ id: 'p1', name: 'Paket Nasduk', items: ['f0', 'f2', 'f3', 'f4', 'f7'], price: 15000, color: '#1f8a5b' }, { id: 'p2', name: 'Paket Naskun', items: ['f1', 'f2', 'f3', 'f5', 'f7'], price: 15000, color: '#f5b301' }], orders: [], shop: [], shopHistory: [], set: { theme: 'auto', url: '' } }
         }
-        S.set = S.set || { theme: 'auto', url: '' }; if (!S.set.url) S.set.url = DEF_URL; S.prep = S.prep || {};
+        S.set = S.set || { theme: 'auto', url: '' }; if (!S.set.url) S.set.url = DEF_URL; S.prep = S.prep || {}; S.shop = S.shop || []; S.shopHistory = Array.isArray(S.shopHistory) ? S.shopHistory : [];
         const save = np => { try { localStorage.setItem(K, JSON.stringify(S)) } catch (e) { } if (!np) autoPush() };
         let ST = 'off', ST_MSG = '', loading = false, pt, localUnsynced = false, localVersion = 0, refreshing = false;
         function setSt(s, m) { ST = s; ST_MSG = m || ''; const d = $('#dot'); if (d) { d.className = 'dot ' + s; d.title = m || '' } }
@@ -1219,7 +1272,7 @@
                 try {
                     const version = localVersion;
                     const rows = S.orders.map(o => [o.date, o.due, o.broker, o.cust, o.lines.map(x => x.q + '× ' + x.n).join(', ') + (o.note ? ' (' + o.note + ')' : ''), o.total]);
-                    const r = await fetch(u, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ data: { foods: S.foods, pk: S.pk, orders: S.orders, shop: S.shop, prep: S.prep }, rows }) });
+                    const r = await fetch(u, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ data: { foods: S.foods, pk: S.pk, orders: S.orders, shop: S.shop, shopHistory: S.shopHistory, prep: S.prep }, rows }) });
                     if (!(await r.text()).includes('ok')) throw new Error('jawaban server tidak sesuai, periksa izin "Siapa saja"');
                     if (version === localVersion) localUnsynced = false;
                     setSt('ok', 'Tersimpan ' + hhmm()); return true
@@ -1235,8 +1288,8 @@
             refreshing = true;
             try {
                 const d = await (await fetch(u)).json(); if (!d || !d.pk) return;
-                const remote = { foods: d.foods || [], pk: d.pk, orders: d.orders || [], shop: d.shop || [], prep: d.prep || {} };
-                const current = { foods: S.foods, pk: S.pk, orders: S.orders, shop: S.shop, prep: S.prep || {} };
+                const remote = { foods: d.foods || [], pk: d.pk, orders: d.orders || [], shop: d.shop || [], shopHistory: d.shopHistory || [], prep: d.prep || {} };
+                const current = { foods: S.foods, pk: S.pk, orders: S.orders, shop: S.shop, shopHistory: S.shopHistory || [], prep: S.prep || {} };
                 if (JSON.stringify(remote) !== JSON.stringify(current)) {
                     Object.assign(S, remote); save(true);
                     renderView(tab);
@@ -1258,7 +1311,7 @@
             rollDay(); tab = t; if (t === 'pack') PO = {}; if (t === 'order') OG = {}; if (t === 'shop') SE = {}; $('#nv').innerHTML = TABS.map(x => `<button class="${x[0] === t ? 'on' : ''}" onclick="go('${x[0]}')"><span>${x[1]}</span>${x[2]}</button>`).join('');
             renderView(t); scrollTo(0, 0)
         }
-            const PAL = ['#1f8a5b', '#f5b301', '#e8590c', '#d6453d', '#d6336c', '#7048e8', '#1c7ed6', '#0c8599'];
+            const PAL = ['#1f8a5b', '#f5b301', '#e8590c', '#d6453d', '#d6336c', '#7048e8', '#1c7ed6', '#0c8599', '#2f9e44', '#74b816', '#0ca678', '#1098ad', '#1971c2', '#4263eb', '#5f3dc4', '#9c36b5', '#ae3ec9', '#c2255c', '#e64980', '#f08c00', '#d9480f', '#a61e4d', '#495057', '#7950f2'];
             const pc = (p, i) => p.color || PAL[i % PAL.length];
             const pkName = id => (S.pk.find(p => p.id === id) || {}).name;
             const pkGroup = p => {
@@ -1337,9 +1390,28 @@ ${ks.map(k => `<div class="rc h" style="--c:${col(k)}"><span>${esc(k)}</span><b>
             }
 
             /* ---------- PESANAN ---------- */
-            let D = { date: today(), due: tmr(), broker: '', cust: '', note: '', q: {} }, OG = {}, ORDER_MODE = 'new';
+            const blankOrderDraft = () => ({ date: today(), due: tmr(), broker: '', cust: '', note: '', q: {} });
+            let D = blankOrderDraft(), OG = {}, ORDER_MODE = 'new', EDIT_ORDER_ID = '';
             const dTotal = () => S.pk.reduce((a, p) => a + (D.q[p.id] || 0) * p.price, 0);
-            function setOrderMode(mode) { ORDER_MODE = mode; vOrder(); scrollTo(0, 0) }
+            function orderLines() {
+                const original = EDIT_ORDER_ID && S.orders.find(o => o.id === EDIT_ORDER_ID);
+                const lines = S.pk.filter(p => D.q[p.id]).map(p => {
+                    const previous = original && (original.lines || []).find(line => line.n === p.name);
+                    return { n: p.name, p: previous && previous.p != null ? +previous.p : p.price, q: D.q[p.id] };
+                });
+                if (!original) return lines;
+                const currentNames = new Set(S.pk.map(p => p.name));
+                return lines.concat((original.lines || []).filter(line => !currentNames.has(line.n)));
+            }
+            const orderTotal = () => orderLines().reduce((total, line) => total + (+line.p || 0) * (+line.q || 0), 0);
+            function preservedOrderLines() {
+                const original = EDIT_ORDER_ID && S.orders.find(o => o.id === EDIT_ORDER_ID);
+                return original ? (original.lines || []).filter(line => !S.pk.some(p => p.name === line.n)) : [];
+            }
+            function setOrderMode(mode) {
+                if (EDIT_ORDER_ID) { EDIT_ORDER_ID = ''; D = blankOrderDraft(); OG = {} }
+                ORDER_MODE = mode; vOrder(); scrollTo(0, 0)
+            }
             function togGrp(b) {
                 const a = b.closest('.pk-acc'), g = a && a.dataset.grp;
                 if (!a || g == null) return;
@@ -1349,9 +1421,9 @@ ${ks.map(k => `<div class="rc h" style="--c:${col(k)}"><span>${esc(k)}</span><b>
                 b.setAttribute('aria-expanded', String(!!OG[g]));
             }
             function vOrder() {
-                $('#v').innerHTML = `<h2 class=htitle>Pesanan</h2><div class="seg nav-sub"><button class="${ORDER_MODE === 'new' ? 'on' : ''}" onclick="setOrderMode('new')">Pesanan</button><button class="${ORDER_MODE === 'list' ? 'on' : ''}" onclick="setOrderMode('list')">List Pesanan</button><button class="${ORDER_MODE === 'rec' ? 'on' : ''}" onclick="setOrderMode('rec')">Rekap</button></div><div id=ord-sub></div>`;
+                $('#v').innerHTML = `<h2 class=htitle>${ORDER_MODE === 'edit' ? 'Edit Pesanan' : 'Pesanan'}</h2><div class="seg nav-sub"><button class="${ORDER_MODE === 'new' ? 'on' : ''}" onclick="setOrderMode('new')">Pesanan</button><button class="${ORDER_MODE === 'list' || ORDER_MODE === 'edit' ? 'on' : ''}" onclick="setOrderMode('list')">List Pesanan</button><button class="${ORDER_MODE === 'rec' ? 'on' : ''}" onclick="setOrderMode('rec')">Rekap</button></div><div id=ord-sub></div>`;
                 if (ORDER_MODE === 'list') {
-                    $('#ord-sub').innerHTML = `<div id=ord-cal></div><div id=sm style="color:var(--mut);font-size:12px;margin:0 2px 8px"></div><div id=ol></div>`;
+                    $('#ord-sub').innerHTML = `<div id=ord-cal></div><div id=ord-search hidden><label>Cari nama customer<input id=ord-customer-search type=search placeholder="Nama customer..." value="${esc(ORDER_SEARCH)}" oninput="ORDER_SEARCH=this.value;renderOrderResults()"></label></div><div id=sm style="color:var(--mut);font-size:12px;margin:0 2px 8px"></div><div id=ol></div>`;
                     ordList();
                     return;
                 }
@@ -1360,12 +1432,14 @@ ${ks.map(k => `<div class="rc h" style="--c:${col(k)}"><span>${esc(k)}</span><b>
                     return;
                 }
                 const br = [...new Set(S.orders.map(o => o.broker).filter(Boolean))];
-                $('#ord-sub').innerHTML = `<div class=card><div class=row2><label>Tanggal<input type=date id=od value="${D.date}"></label><label>Tanggal deadline<input type=date id=udu value="${D.due}"></label></div>
+                const preservedLines = preservedOrderLines();
+                const preservedLinesHtml = preservedLines.length ? `<div class=card style="font-size:13px;color:var(--mut)">Paket yang tidak lagi tersedia (akan tetap dipertahankan): ${preservedLines.map(line => `${line.q}× ${esc(line.n)}`).join(', ')}</div>` : '';
+                $('#ord-sub').innerHTML = `<div class=card><div class=row2><label>Tanggal Order<input type=date id=od value="${D.date}"></label><label>Tanggal deadline<input type=date id=udu value="${D.due}"></label></div>
 <label>Nama perantara (yang membawa pesanan rekan)<input id=ob list=bl placeholder="mis. Bu Ani" value="${esc(D.broker)}"></label><datalist id=bl>${br.map(b => `<option value="${esc(b)}">`).join('')}</datalist>
 <label>Nama pemesan (opsional)<input id=oc placeholder="Rekan yang memesan" value="${esc(D.cust)}"></label>
 <label style="margin:0">Permintaan Tambahan<input id=on placeholder="contoh. Ayamnya Paha Bawah" value="${esc(D.note || '')}"></label></div>
-<h3>Pilih Paket</h3><div class=pk-list id=pg></div>
-<div class=bar><div><small>Total</small><b id=tt></b></div><button class=b onclick=saveOrder()>💾 Simpan</button></div>`;
+${preservedLinesHtml}<h3>${ORDER_MODE === 'edit' ? 'Ubah Paket' : 'Pilih Paket'}</h3><div class=pk-list id=pg></div>
+<div class=bar><div><small>Total</small><b id=tt></b></div>${ORDER_MODE === 'edit' ? '<button class="b s" onclick="cancelOrderEdit()">Batal</button>' : ''}<button class=b onclick=saveOrder()>${ORDER_MODE === 'edit' ? 'Simpan' : '💾 Simpan'}</button></div>`;
                 $('#od').onchange = e => { D.date = e.target.value }; $('#udu').onchange = e => D.due = e.target.value;
                 $('#ob').oninput = e => D.broker = e.target.value; $('#oc').oninput = e => D.cust = e.target.value;
                 $('#on').oninput = e => D.note = e.target.value;
@@ -1374,7 +1448,7 @@ ${ks.map(k => `<div class="rc h" style="--c:${col(k)}"><span>${esc(k)}</span><b>
             function cards() {
                 if (!S.pk.length) {
                     $('#pg').innerHTML = '<div class=card><div class=emp>Belum ada paket. Buat di tab Paket.</div></div>';
-                    $('#tt').textContent = rp(dTotal());
+                    $('#tt').textContent = rp(orderTotal());
                     return;
                 }
                 const gs = [], gm = {};
@@ -1391,17 +1465,48 @@ ${ks.map(k => `<div class="rc h" style="--c:${col(k)}"><span>${esc(k)}</span><b>
                     }).join('');
                     return `<div class="pk-acc ${op ? 'on' : ''}" data-grp="${esc(g.name)}" style="--c:${g.color}"><button type=button class=pk-hd aria-expanded="${op}" onclick="togGrp(this)"><span class=pk-t>${esc(g.name)}</span>${gq ? `<span class=pk-cnt>${gq}</span>` : ''}<span class=pk-ar>▼</span></button><div class=ord-grp-bd ${op ? '' : 'hidden'}>${itemsHtml}</div></div>`;
                 }).join('');
-                $('#tt').textContent = rp(dTotal())
+                $('#tt').textContent = rp(orderTotal())
             }
             function add(id, n) { D.q[id] = Math.max(0, (D.q[id] || 0) + n); if (navigator.vibrate) navigator.vibrate(15); cards() }
             function saveOrder() {
-                const lines = S.pk.filter(p => D.q[p.id]).map(p => ({ n: p.name, p: p.price, q: D.q[p.id] }));
+                const original = EDIT_ORDER_ID && S.orders.find(o => o.id === EDIT_ORDER_ID);
+                if (EDIT_ORDER_ID && (!original || original.dl || original.pd)) {
+                    toast('Pesanan hanya bisa diedit jika belum diantar dan belum dibayar');
+                    cancelOrderEdit();
+                    return;
+                }
                 if (!D.broker.trim() && !D.cust.trim()) return toast('Isi nama perantara dulu');
+                const lines = orderLines();
                 if (!lines.length) return toast('Pilih paket dulu');
+                if (EDIT_ORDER_ID) {
+                    const total = orderTotal();
+                    Object.assign(original, { date: D.date, due: D.due, broker: D.broker.trim(), cust: D.cust.trim(), note: (D.note || '').trim(), lines, total });
+                    EDIT_ORDER_ID = ''; ORDER_MODE = 'list'; D = blankOrderDraft(); OG = {};
+                    save(); toast('Perubahan pesanan tersimpan ✅'); vOrder();
+                    return;
+                }
                 S.orders.push({ id: uid(), date: D.date, due: D.due, broker: D.broker.trim(), cust: D.cust.trim(), note: (D.note || '').trim(), lines, total: dTotal(), dl: false, pd: false });
                 save(); D.q = {}; D.cust = ''; D.note = ''; OG = {}; toast('Pesanan tersimpan ✅'); vOrder()
             }
-            let OLG = {}, OF_DATE = '', OF_MONTH = today().slice(0, 7);
+            function editOrder(id) {
+                const order = S.orders.find(o => o.id === id);
+                if (!order || order.dl || order.pd) return toast('Pesanan hanya bisa diedit jika belum diantar dan belum dibayar');
+                EDIT_ORDER_ID = id;
+                D = { date: order.date || today(), due: order.due || tmr(), broker: order.broker || '', cust: order.cust || '', note: order.note || '', q: {} };
+                OG = {};
+                (order.lines || []).forEach(line => {
+                    const pack = S.pk.find(p => p.name === line.n);
+                    if (pack) {
+                        D.q[pack.id] = (D.q[pack.id] || 0) + (+line.q || 0);
+                        OG[pkGroup(pack)] = true;
+                    }
+                });
+                ORDER_MODE = 'edit'; vOrder(); scrollTo(0, 0)
+            }
+            function cancelOrderEdit() {
+                EDIT_ORDER_ID = ''; D = blankOrderDraft(); OG = {}; ORDER_MODE = 'list'; vOrder(); scrollTo(0, 0)
+            }
+            let OLG = {}, OF_DATE = '', OF_MONTH = today().slice(0, 7), ORDER_SEARCH = '';
             function toggleOrderGroup(button) { const name = button.dataset.broker; OLG[name] = !OLG[name]; ordList() }
             function shiftOrderMonth(delta) {
                 const [year, month] = OF_MONTH.split('-').map(Number);
@@ -1425,9 +1530,18 @@ ${ks.map(k => `<div class="rc h" style="--c:${col(k)}"><span>${esc(k)}</span><b>
                     return `<button type=button class="ord-cal-day ${hasDeadline ? 'has-order' : ''} ${OF_DATE === date ? 'selected' : ''}" aria-label="${i + 1} ${monthTitle}${hasDeadline ? ', ada pesanan deadline ini' : ''}" aria-pressed="${OF_DATE === date}" onclick="pickOrderDate('${date}')">${i + 1}</button>`;
                 }).join('');
                 $('#ord-cal').innerHTML = `<details class=ord-date-filter ${calendarOpen ? 'open' : ''}><summary class=ord-cal-summary><span>📅 Pilih tanggal deadline</span><b>${OF_DATE ? fd(OF_DATE) : 'Semua deadline'}</b></summary><div class=ord-cal-body><div class=ord-cal-hd><button type=button class=ord-cal-nav aria-label="Bulan sebelumnya" onclick="shiftOrderMonth(-1)">‹</button><b>${monthTitle}</b><button type=button class=ord-cal-nav aria-label="Bulan berikutnya" onclick="shiftOrderMonth(1)">›</button></div><div class=ord-cal-grid>${['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'].map(d => `<span class=ord-cal-dow>${d}</span>`).join('')}${daysHtml}</div><div class=ord-cal-ft><span>${OF_DATE ? 'Deadline dipilih: ' + fd(OF_DATE) : 'Pilih tanggal deadline untuk menyaring pesanan'}</span>${OF_DATE ? '<button type=button class=ord-cal-clear onclick="clearOrderDate()">Semua deadline</button>' : ''}</div></div></details>`;
-                const l = dateOrders.sort((a, b) => (a.due > b.due ? 1 : a.due < b.due ? -1 : 0) || (a.id < b.id ? 1 : -1));
+                $('#ord-search').hidden = !!OF_DATE;
+                renderOrderResults(dateOrders);
+            }
+            function renderOrderResults(dateOrders = OF_DATE ? S.orders.filter(o => o.due === OF_DATE) : S.orders) {
+                const search = OF_DATE ? '' : ORDER_SEARCH.trim().toLowerCase();
+                const l = dateOrders.filter(o => !search || String(o.cust || '').toLowerCase().includes(search)).sort((a, b) => (a.due > b.due ? 1 : a.due < b.due ? -1 : 0) || (a.id < b.id ? 1 : -1));
                 $('#sm').textContent = l.length ? `${l.length} pesanan · belum dibayar ${rp(l.filter(o => !o.pd).reduce((a, o) => a + o.total, 0))} · belum diantar ${l.filter(o => !o.dl).length} pesanan` : '';
-                if (!l.length) { $('#ol').innerHTML = '<div class=emp>' + (OF_DATE ? 'Tidak ada pesanan dengan deadline pada tanggal ini' : 'Belum ada pesanan') + '</div>'; return }
+                if (!l.length) {
+                    const empty = search ? `Tidak ada customer dengan nama "${esc(ORDER_SEARCH.trim())}"` : OF_DATE ? 'Tidak ada pesanan dengan deadline pada tanggal ini' : 'Belum ada pesanan';
+                    $('#ol').innerHTML = `<div class=emp>${empty}</div>`;
+                    return;
+                }
                 const brokerName = o => o.broker || o.cust || 'Tanpa perantara';
                 const groups = new Map();
                 l.forEach(o => { const name = brokerName(o); if (!groups.has(name)) groups.set(name, []); groups.get(name).push(o) });
@@ -1438,7 +1552,7 @@ ${ks.map(k => `<div class="rc h" style="--c:${col(k)}"><span>${esc(k)}</span><b>
                     const unpaid = unpaidOrders.reduce((a, o) => a + (+o.total || 0), 0);
                     const paid = paidOrders.reduce((a, o) => a + (+o.total || 0), 0);
                     const priceHtml = `${unpaidOrders.length ? `<span class="order-broker-tot unpaid">${rp(unpaid)}</span>` : ''}${paidOrders.length ? `<span class="order-broker-tot paid">${rp(paid)}</span>` : ''}`;
-                    return `<section class=order-broker><button class=order-broker-hd data-broker="${esc(name)}" aria-expanded="${open}" onclick="toggleOrderGroup(this)"><span>${open ? '▾' : '▴'}</span><span>${esc(name)}</span>${priceHtml}<span>${open ? '▾' : '▴'}</span></button><div class=order-broker-bd ${open ? '' : 'hidden'}>${orders.map(o => `<div class=card style="margin-bottom:10px"><div class=li style="border:0;padding:0"><span><b>${o.broker && o.cust ? esc(o.broker) + ' · ' + esc(o.cust) : esc(o.cust || o.broker || '-')}</b><i class=m>${o.lines.map(x => x.q + '× ' + esc(x.n)).join(', ')}${o.note ? '<br><span class="order-note">📝 ' + esc(o.note) + '</span>' : ''}<br>Deadline ${fd(o.due)}${!o.dl && o.due < today() ? ' <span class=late>· lewat deadline</span>' : ''}</i></span><b>${rp(o.total)}</b><button class=ic onclick="delOrder('${o.id}')">✕</button></div><div class=tg><button class="t ${o.dl ? 'y' : ''}" onclick="tog('${o.id}','dl')">${o.dl ? '✅ Sudah diantar' : '🚚 Belum diantar'}</button><button class="t ${o.pd ? 'y' : ''}" onclick="tog('${o.id}','pd')">${o.pd ? '✅ Sudah dibayar' : '💰 Belum dibayar'}</button></div></div>`).join('')}</div></section>`
+                    return `<section class=order-broker><button class=order-broker-hd data-broker="${esc(name)}" aria-expanded="${open}" onclick="toggleOrderGroup(this)"><span>${open ? '▾' : '▴'}</span><span>${esc(name)}</span>${priceHtml}<span>${open ? '▾' : '▴'}</span></button><div class=order-broker-bd ${open ? '' : 'hidden'}>${orders.map(o => `<div class=card style="margin-bottom:10px"><div class=li style="border:0;padding:0"><span><b>${o.broker && o.cust ? esc(o.broker) + ' · ' + esc(o.cust) : esc(o.cust || o.broker || '-')}</b><i class=m>${o.lines.map(x => x.q + '× ' + esc(x.n)).join(', ')}${o.note ? '<br><span class="order-note">📝 ' + esc(o.note) + '</span>' : ''}<br>Deadline ${fd(o.due)}${!o.dl && o.due < today() ? ' <span class=late>· lewat deadline</span>' : ''}</i></span><b>${rp(o.total)}</b>${!o.dl && !o.pd ? `<button type=button class="ic m edit" title="Edit pesanan" aria-label="Edit pesanan ${esc(o.cust || o.broker || '')}" onclick="editOrder('${o.id}')">✏️</button>` : ''}<button class=ic onclick="delOrder('${o.id}')">✕</button></div><div class=tg><button class="t ${o.dl ? 'y' : ''}" onclick="tog('${o.id}','dl')">${o.dl ? '✅ Sudah diantar' : '🚚 Belum diantar'}</button><button class="t ${o.pd ? 'y' : ''}" onclick="tog('${o.id}','pd')">${o.pd ? '✅ Sudah dibayar' : '💰 Belum dibayar'}</button></div></div>`).join('')}</div></section>`
                 }).join('')
             }
             function tog(id, k) { const o = S.orders.find(o => o.id === id); o[k] = !o[k]; save(); ordList() }
@@ -1496,12 +1610,27 @@ ${tot ? `<a class="b w" style="display:block;text-align:center;text-decoration:n
             const shQty = x => { const q = parseFloat(x.qty); return isNaN(q) ? 1 : Math.max(0, q) };
             const shSub = x => Math.round(shQty(x) * (+x.price || 0));
             const fmtQty = q => (+(+q || 0).toFixed(3)).toLocaleString('id-ID');
+            function shopPurchaseSnapshot(x) {
+                return { id: uid(), sourceId: x.id, name: x.name, qty: shQty(x), unit: x.unit || '', price: Math.max(0, +x.price || 0), purchasedAt: new Date().toISOString() };
+            }
+            function syncShopHistory() {
+                let changed = false;
+                S.shop.filter(x => x.done).forEach(x => {
+                    if (!S.shopHistory.some(item => item.sourceId === x.id)) {
+                        S.shopHistory.unshift(shopPurchaseSnapshot(x));
+                        changed = true;
+                    }
+                });
+                if (changed) save();
+            }
             function vShop() {
+                syncShopHistory();
                 const dn = S.shop.filter(x => x.done), td = S.shop.filter(x => !x.done);
                 const totAll = S.shop.reduce((a, x) => a + shSub(x), 0);
                 const totTodo = td.reduce((a, x) => a + shSub(x), 0);
                 const totDone = dn.reduce((a, x) => a + shSub(x), 0);
                 const us = [...new Set([...UNITS, ...S.shop.map(x => (x.unit || '').trim()).filter(Boolean)])];
+                const history = [...S.shopHistory];
                 $('#v').innerHTML = `<div class=card>
 <label>Nama barang<input id=ns placeholder="Mis. Beras, santan, ayam..." onkeydown="if(event.key==='Enter')addShop()"></label>
 <div class=row3><label>Qty dibutuhkan<input id=nq type=number inputmode=decimal step=any min=0 value="1" placeholder="1"></label><label>Satuan<input id=nu list=ul placeholder="kg, pcs..."></label><label>Perkiraan harga<input id=np type=number inputmode=numeric min=0 placeholder="Rp / satuan" onkeydown="if(event.key==='Enter')addShop()"></label></div>
@@ -1513,7 +1642,13 @@ ${tot ? `<a class="b w" style="display:block;text-align:center;text-decoration:n
                     const meta = [fmtQty(q) + (u ? ' ' + esc(u) : ''), pr ? '× ' + rp(pr) : ''].filter(Boolean).join(' ');
                     return `<div class="sh-item ${x.done ? 'dn' : ''}"><div class=sh-r><input type=checkbox ${x.done ? 'checked' : ''} onchange="tgShop('${x.id}')"><div class=sh-info><span class=sh-nm>${esc(x.name)}</span><small class=sh-sub>${meta || '-'}</small></div><div class=sh-tot>${pr ? rp(sub) : '-'}</div><button class="ic m" aria-label="Edit barang" onclick="togShopEd('${x.id}')">✏️</button><button class=ic aria-label="Hapus barang" onclick="delShop('${x.id}')">✕</button></div>${SE[x.id] ? `<div class=sh-ed><label>Nama barang<input value="${esc(x.name)}" onchange="edShop('${x.id}','name',this.value.trim()||'Barang')"></label><div class=row3><label style="margin:0">Qty<input type=number inputmode=decimal step=any min=0 value="${q}" onchange="edShop('${x.id}','qty',Math.max(0,parseFloat(this.value)||0))"></label><label style="margin:0">Satuan<input list=ul value="${esc(u)}" placeholder="kg, pcs..." onchange="edShop('${x.id}','unit',this.value.trim())"></label><label style="margin:0">Perkiraan harga<input type=number inputmode=numeric min=0 value="${pr || ''}" placeholder="0" onchange="edShop('${x.id}','price',Math.max(0,+this.value||0))"></label></div><button class="b s w" style="padding:9px;margin-top:8px" onclick="togShopEd('${x.id}')">Selesai edit</button></div>` : ''}</div>`;
                 }).join('') : '<div class=emp>Daftar belanja kosong 🎉</div>'}</div>
-${dn.length ? `<button class="b s w" onclick=clrShop()>Bersihkan yang sudah dibeli (${dn.length})</button>` : ''}`
+${dn.length ? `<button class="b s w" onclick=clrShop()>Bersihkan yang sudah dibeli (${dn.length})</button>` : ''}
+<details class=shop-history><summary>📦 Riwayat belanja (${history.length}) · pilih untuk beli lagi</summary><div class="card" style="padding:6px 14px">${history.length ? history.map(x => {
+                    const q = shQty(x), unit = (x.unit || '').trim(), price = +x.price || 0;
+                    const purchased = x.purchasedAt ? new Date(x.purchasedAt).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) : '-';
+                    const meta = [fmtQty(q) + (unit ? ' ' + esc(unit) : ''), price ? '× ' + rp(price) : '', purchased].join(' · ');
+                    return `<div class=sh-history-row><div class=sh-history-info><b>${esc(x.name)}</b><small>${meta}</small></div><b class=sh-tot>${price ? rp(shSub(x)) : '-'}</b><button class="b s sh-repeat" onclick="repeatShop('${x.id}')">↻ Beli lagi</button></div>`;
+                }).join('') : '<div class=emp>Belum ada riwayat barang dibeli</div>'}</div></details>`
             }
             function addShop() {
                 const n = $('#ns').value.trim();
@@ -1524,8 +1659,21 @@ ${dn.length ? `<button class="b s w" onclick=clrShop()>Bersihkan yang sudah dibe
                 save(); vShop();
             }
             function togShopEd(id) { SE[id] = !SE[id]; vShop() }
-            function edShop(id, k, v) { const x = S.shop.find(x => x.id === id); if (!x) return; x[k] = v; save(); vShop() }
-            function tgShop(id) { const x = S.shop.find(x => x.id === id); x.done = !x.done; save(); vShop() }
+            function edShop(id, k, v) { const x = S.shop.find(x => x.id === id); if (!x) return; x[k] = v; const history = x.done && S.shopHistory.find(item => item.sourceId === id); if (history) history[k] = v; save(); vShop() }
+            function tgShop(id) {
+                const x = S.shop.find(x => x.id === id);
+                if (!x) return;
+                x.done = !x.done;
+                if (x.done) S.shopHistory.unshift(shopPurchaseSnapshot(x));
+                else S.shopHistory = S.shopHistory.filter(item => item.sourceId !== id);
+                save(); vShop()
+            }
+            function repeatShop(id) {
+                const x = S.shopHistory.find(item => item.id === id);
+                if (!x) return toast('Riwayat belanja tidak ditemukan');
+                S.shop.unshift({ id: uid(), name: x.name, qty: shQty(x), unit: x.unit || '', price: Math.max(0, +x.price || 0), done: false });
+                save(); vShop(); toast('Barang ditambahkan ke daftar belanja')
+            }
             function delShop(id) { delete SE[id]; S.shop = S.shop.filter(x => x.id !== id); save(); vShop() }
             function clrShop() { S.shop = S.shop.filter(x => !x.done); Object.keys(SE).forEach(id => { if (!S.shop.some(x => x.id === id)) delete SE[id] }); save(); vShop() }
 
@@ -1543,18 +1691,166 @@ ${R.m === 'day' ? `<label>Tanggal deadline<input type=date value="${R.d}" onchan
             }
 
             /* ---------- SETELAN ---------- */
-            const GS = `function doPost(e){var d=JSON.parse(e.postData.contents),ss=SpreadsheetApp.getActive();
-sh(ss,'Data').getRange('A1').setValue(JSON.stringify(d.data));
-var r=[['Tanggal','Deadline','Perantara','Pemesan','Rincian','Total']];
-d.rows.forEach(function(x){r.push(x)});
-var s=sh(ss,'Pesanan');s.clear();s.getRange(1,1,r.length,6).setValues(r);
-return ContentService.createTextOutput('ok')}
-function doGet(){return ContentService.createTextOutput(sh(SpreadsheetApp.getActive(),'Data').getRange('A1').getValue())}
-function sh(ss,n){return ss.getSheetByName(n)||ss.insertSheet(n)}`;
+            const GS = `function doPost(e) {
+  var payload = JSON.parse(e.postData.contents), ss = SpreadsheetApp.getActive();
+  writeData(ss, payload.data || {});
+  archiveLegacy(ss);
+  return ContentService.createTextOutput('ok');
+}
+function doGet() {
+  var ss = SpreadsheetApp.getActive();
+  if (hasNormalizedData(ss)) return jsonResponse(readData(ss));
+  var legacy = ss.getSheetByName('Data');
+  var raw = legacy && legacy.getRange('A1').getValue();
+  if (raw) {
+    var data = JSON.parse(raw);
+    if (!data || !Array.isArray(data.pk)) throw new Error('Data lama di sheet Data!A1 tidak valid');
+    writeData(ss, data);
+    archiveLegacy(ss);
+    return jsonResponse(readData(ss));
+  }
+  return jsonResponse(emptyData());
+}
+function jsonResponse(data) {
+  return ContentService.createTextOutput(JSON.stringify(data)).setMimeType(ContentService.MimeType.JSON);
+}
+function emptyData() {
+  return { foods: [], pk: [], orders: [], shop: [], shopHistory: [], prep: {} };
+}
+function hasNormalizedData(ss) {
+  var meta = ss.getSheetByName('_Meta');
+  return !!meta && String(meta.getRange('A2').getValue()) === '1';
+}
+function archiveLegacy(ss) {
+  var old = ss.getSheetByName('Data');
+  if (!old) return;
+  var raw = old.getRange('A1').getValue(), data;
+  if (!raw) return;
+  try { data = JSON.parse(raw); } catch (e) { return; }
+  if (!data || !Array.isArray(data.pk)) return;
+  var name = 'Cadangan Data Lama', index = 2;
+  while (ss.getSheetByName(name)) name = 'Cadangan Data Lama ' + index++;
+  old.setName(name);
+  old.hideSheet();
+}
+function writeTable(ss, name, headers, rows) {
+  var sheet = ss.getSheetByName(name) || ss.insertSheet(name);
+  var filter = sheet.getFilter();
+  if (filter) filter.remove();
+  sheet.clearContents();
+  var values = [headers].concat(rows);
+  var range = sheet.getRange(1, 1, values.length, headers.length);
+  range.setNumberFormat('@');
+  range.setValues(values);
+  sheet.setFrozenRows(1);
+  sheet.getRange(1, 1, 1, headers.length).setBackground('#1f8a5b').setFontColor('#ffffff').setFontWeight('bold');
+  sheet.autoResizeColumns(1, headers.length);
+  if (values.length > 1) range.createFilter();
+}
+function writeData(ss, data) {
+  var foods = Array.isArray(data.foods) ? data.foods : [];
+  var packages = Array.isArray(data.pk) ? data.pk : [];
+  var orders = Array.isArray(data.orders) ? data.orders : [];
+  var shop = Array.isArray(data.shop) ? data.shop : [];
+  var history = Array.isArray(data.shopHistory) ? data.shopHistory : [];
+  var prep = data.prep || {}, itemRows = [], lineRows = [], prepRows = [];
+  packages.forEach(function(p) {
+    (Array.isArray(p.items) ? p.items : []).forEach(function(foodId) { itemRows.push([p.id || '', foodId]); });
+  });
+  orders.forEach(function(o) {
+    (Array.isArray(o.lines) ? o.lines : []).forEach(function(line) {
+      lineRows.push([o.id || '', line.n || '', number(line.p), number(line.q)]);
+    });
+  });
+  Object.keys(prep).forEach(function(date) {
+    Object.keys(prep[date] || {}).forEach(function(foodId) {
+      var value = prep[date][foodId], s1 = value && typeof value === 'object' ? !!value.s1 : !!value;
+      var s2 = value && typeof value === 'object' && s1 ? !!value.s2 : false;
+      prepRows.push([date, foodId, s1, s2]);
+    });
+  });
+  writeTable(ss, 'Makanan', ['id', 'nama'], foods.map(function(x) { return [x.id || '', x.name || '']; }));
+  writeTable(ss, 'Paket', ['id', 'nama', 'harga', 'warna', 'grup'], packages.map(function(x) {
+    return [x.id || '', x.name || '', number(x.price), x.color || '', x.group || ''];
+  }));
+  writeTable(ss, 'Isi Paket', ['paket_id', 'makanan_id'], itemRows);
+  writeTable(ss, 'Pesanan', ['id', 'tanggal_order', 'deadline', 'perantara', 'pemesan', 'catatan', 'total', 'sudah_diantar', 'sudah_dibayar'], orders.map(function(x) {
+    return [x.id || '', x.date || '', x.due || '', x.broker || '', x.cust || '', x.note || '', number(x.total), !!x.dl, !!x.pd];
+  }));
+  writeTable(ss, 'Rincian Pesanan', ['pesanan_id', 'nama_paket', 'harga_satuan', 'qty'], lineRows);
+  writeTable(ss, 'Belanja', ['id', 'nama_barang', 'qty', 'satuan', 'harga_satuan', 'sudah_dibeli'], shop.map(function(x) {
+    return [x.id || '', x.name || '', number(x.qty), x.unit || '', number(x.price), !!x.done];
+  }));
+  writeTable(ss, 'Riwayat Belanja', ['id', 'source_id', 'nama_barang', 'qty', 'satuan', 'harga_satuan', 'dibeli_pada'], history.map(function(x) {
+    return [x.id || '', x.sourceId || '', x.name || '', number(x.qty), x.unit || '', number(x.price), x.purchasedAt || ''];
+  }));
+  writeTable(ss, 'Persiapan', ['deadline', 'makanan_id', 'tahap_1', 'tahap_2'], prepRows);
+  var meta = ss.getSheetByName('_Meta') || ss.insertSheet('_Meta');
+  meta.clearContents();
+  meta.getRange(1, 1, 2, 2).setValues([['schema_version', 'updated_at'], ['1', new Date().toISOString()]]);
+  meta.hideSheet();
+}
+function readTable(ss, name) {
+  var sheet = ss.getSheetByName(name);
+  if (!sheet || sheet.getLastRow() < 2) return [];
+  return sheet.getRange(2, 1, sheet.getLastRow() - 1, sheet.getLastColumn()).getValues().filter(function(row) {
+    return row.some(function(value) { return value !== '' && value !== null; });
+  });
+}
+function readData(ss) {
+  var foods = readTable(ss, 'Makanan').map(function(row) { return { id: text(row[0]), name: text(row[1]) }; });
+  var items = {};
+  readTable(ss, 'Isi Paket').forEach(function(row) {
+    var id = text(row[0]);
+    if (!items[id]) items[id] = [];
+    items[id].push(text(row[1]));
+  });
+  var packages = readTable(ss, 'Paket').map(function(row) {
+    var id = text(row[0]);
+    return { id: id, name: text(row[1]), price: number(row[2]), color: text(row[3]), group: text(row[4]), items: items[id] || [] };
+  });
+  var orders = readTable(ss, 'Pesanan').map(function(row) {
+    return { id: text(row[0]), date: dateText(row[1]), due: dateText(row[2]), broker: text(row[3]), cust: text(row[4]), note: text(row[5]), total: number(row[6]), dl: bool(row[7]), pd: bool(row[8]), lines: [] };
+  });
+  var byId = {};
+  orders.forEach(function(order) { byId[order.id] = order; });
+  readTable(ss, 'Rincian Pesanan').forEach(function(row) {
+    if (byId[text(row[0])]) byId[text(row[0])].lines.push({ n: text(row[1]), p: number(row[2]), q: number(row[3]) });
+  });
+  var shop = readTable(ss, 'Belanja').map(function(row) {
+    return { id: text(row[0]), name: text(row[1]), qty: number(row[2]), unit: text(row[3]), price: number(row[4]), done: bool(row[5]) };
+  });
+  var shopHistory = readTable(ss, 'Riwayat Belanja').map(function(row) {
+    return { id: text(row[0]), sourceId: text(row[1]), name: text(row[2]), qty: number(row[3]), unit: text(row[4]), price: number(row[5]), purchasedAt: timestampText(row[6]) };
+  });
+  var prep = {};
+  readTable(ss, 'Persiapan').forEach(function(row) {
+    var date = dateText(row[0]), id = text(row[1]);
+    if (!prep[date]) prep[date] = {};
+    prep[date][id] = { s1: bool(row[2]), s2: bool(row[3]) };
+  });
+  return { foods: foods, pk: packages, orders: orders, shop: shop, shopHistory: shopHistory, prep: prep };
+}
+function number(value) {
+  var result = Number(value);
+  return isFinite(result) ? result : 0;
+}
+function bool(value) {
+  return value === true || String(value).toLowerCase() === 'true';
+}
+function text(value) {
+  return value === null || value === undefined ? '' : String(value);
+}
+function dateText(value) {
+  return value instanceof Date ? Utilities.formatDate(value, Session.getScriptTimeZone(), 'yyyy-MM-dd') : text(value);
+}
+function timestampText(value) {
+  return value instanceof Date ? value.toISOString() : text(value);
+}`;
             function vSet() {
                 $('#v').innerHTML = `<h3>Sinkronisasi Google Spreadsheet</h3><div class=card><label>Alamat Web App (Apps Script)<input id=su type=url placeholder="https://script.google.com/macros/s/.../exec" value="${esc(S.set.url)}" onchange="S.set.url=this.value.trim();save(true);ping()"></label>
 <button class="b w" onclick="sync('push')">⬆️ Kirim data ke Spreadsheet</button><button class="b s w" onclick="sync('pull')">⬇️ Ambil data dari Spreadsheet sekarang</button><p id=ss style="color:var(--mut);font-size:12px"></p><p style="font-size:12px;color:var(--mut)">Lingkaran di pojok kanan atas: 🟢 terhubung · ⚪ berkedip saat menyimpan · 🔴 gagal terhubung (ketuk untuk coba lagi) · ⚪ redup bila alamat belum diatur. Data otomatis tersimpan dan diperiksa dari Spreadsheet setiap 10 detik. Saat sedang mengetik atau menyimpan, pembaruan ditunda agar isian tidak tertimpa.</p>
-<details><summary style="color:var(--pri);font-weight:600">Cara menyambungkan</summary><ol style="padding-left:18px;color:var(--mut);font-size:13px"><li>Buka Google Sheets (mis. dbase_di) → Ekstensi → Apps Script.</li><li>Hapus isi, tempel kode di bawah, lalu simpan.</li><li>Terapkan → Deployment baru → Aplikasi web; akses: <b>Siapa saja</b>.</li><li>Salin URL-nya, tempel di kolom di atas.</li></ol><textarea readonly id=gs onclick=this.select()>${esc(GS)}</textarea><button class="b s w" onclick="copyGS()">Salin kode</button></details></div>
+<details><summary style="color:var(--pri);font-weight:600">Cara menyambungkan</summary><ol style="padding-left:18px;color:var(--mut);font-size:13px"><li>Buka Google Sheets (mis. dbase_di) → Ekstensi → Apps Script.</li><li>Hapus isi, tempel kode di bawah, lalu simpan.</li><li>Jika sudah pernah deploy: Deploy → Manage deployments → Edit, pilih <b>New version</b>, lalu Deploy. Jika belum, pilih New deployment → Aplikasi web; akses: <b>Siapa saja</b>.</li><li>Salin URL Web App, tempel di kolom di atas.</li><li>Buat salinan spreadsheet terlebih dahulu. Saat kode baru pertama kali membaca database lama, data di Data!A1 akan dipindahkan ke sheet tabel; sheet lama disimpan tersembunyi sebagai cadangan.</li></ol><textarea readonly id=gs onclick=this.select()>${esc(GS)}</textarea><button class="b s w" onclick="copyGS()">Salin kode</button></details></div>
 <h3>Cadangan</h3><div class=card><button class="b s w" style="margin:0" onclick=exp()>Unduh cadangan (.json)</button></div>
 <p class=emp>Dapur Mpok Di · data tersimpan di perangkat ini</p>`
             }
@@ -1568,7 +1864,7 @@ function sh(ss,n){return ss.getSheetByName(n)||ss.insertSheet(n)}`;
                 s.textContent = 'Mengambil data...'; setSt('busy', 'Mengambil data...');
                 try {
                     const d = await (await fetch(u)).json(); if (!d || !d.pk) throw new Error('Spreadsheet masih kosong, kirim data dulu');
-                    Object.assign(S, { foods: d.foods || [], pk: d.pk, orders: d.orders || [], shop: d.shop || [], prep: d.prep || {} }); save(true); renderView(tab); setSt('ok', 'Terhubung ke Spreadsheet'); $('#ss').textContent = 'Data berhasil diambil ✅'
+                    Object.assign(S, { foods: d.foods || [], pk: d.pk, orders: d.orders || [], shop: d.shop || [], shopHistory: d.shopHistory || [], prep: d.prep || {} }); save(true); renderView(tab); setSt('ok', 'Terhubung ke Spreadsheet'); $('#ss').textContent = 'Data berhasil diambil ✅'
                 }
                 catch (e) { setSt('err', 'Gagal mengambil: ' + (e.message || 'tidak tersambung')); s.textContent = ST_MSG }
             }
@@ -1578,7 +1874,7 @@ function sh(ss,n){return ss.getSheetByName(n)||ss.insertSheet(n)}`;
                 loading = true; (async () => {
                     setSt('busy', 'Memuat data...'); try {
                         const t = await (await fetch(S.set.url)).text(); setSt('ok', 'Terhubung ke Spreadsheet');
-                        try { const d = JSON.parse(t); if (d && d.pk && d.pk.length) { Object.assign(S, { foods: d.foods, pk: d.pk, orders: d.orders || [], shop: d.shop || [], prep: d.prep || {} }); save(true); go(tab); toast('Data dimuat dari Spreadsheet ✅') } } catch (e) { }
+                        try { const d = JSON.parse(t); if (d && d.pk && d.pk.length) { Object.assign(S, { foods: d.foods, pk: d.pk, orders: d.orders || [], shop: d.shop || [], shopHistory: d.shopHistory || [], prep: d.prep || {} }); save(true); go(tab); toast('Data dimuat dari Spreadsheet ✅') } } catch (e) { }
                     }
                         catch (e) { setSt('err', 'Gagal terhubung: ' + (e.message || 'periksa alamat & izin')) } loading = false
                 })()
