@@ -324,7 +324,53 @@
 
         .ord-grp-bd .pk {
             min-height: 0;
-            padding: 12px 16px
+            padding: 14px 16px
+        }
+
+        .ord-grp-bd .pk h4 {
+            font-size: 19px;
+        }
+
+        .ord-grp-bd .pk .pr {
+            font-size: inherit
+        }
+
+        .ord-grp-bd .pk small {
+            font-size: 14px;
+            line-height: 1.4
+        }
+
+        .order-food-options {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+            gap: 8px;
+            margin-top: 8px
+        }
+
+        .order-food-options label {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            margin: 0;
+            padding: 8px 10px;
+            border: 1px solid var(--bd);
+            border-radius: 10px;
+            background: var(--bg);
+            color: var(--tx);
+            font-size: 13px
+        }
+
+        .order-food-options input[type=checkbox] {
+            flex: 0 0 18px;
+            width: 18px;
+            height: 18px;
+            margin: 0
+        }
+
+        .order-custom-pack + .order-custom-pack {
+            margin-top: 14px;
+            padding-top: 14px;
+            border-top: 1px solid var(--bd)
         }
 
         .ord-grp-bd .pk.on {
@@ -631,6 +677,48 @@
             margin-top: 10px
         }
 
+        .order-payment {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 10px;
+            color: var(--mut);
+            font-size: 12px
+        }
+
+        .payment-options {
+            display: flex;
+            gap: 8px
+        }
+
+        .payment-options label {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            margin: 0;
+            padding: 6px 10px;
+            border: 1.5px solid var(--bd);
+            border-radius: 999px;
+            background: var(--bg);
+            color: var(--tx);
+            cursor: pointer
+        }
+
+        .payment-options label:has(input:checked) {
+            border-color: var(--pri);
+            background: color-mix(in srgb, var(--pri) 10%, var(--card))
+        }
+
+        .payment-options input[type=radio] {
+            width: 16px;
+            height: 16px;
+            margin: 0;
+            padding: 0;
+            accent-color: var(--pri)
+        }
+
         .t {
             flex: 1;
             border: 1.5px solid var(--acc);
@@ -659,9 +747,10 @@
         }
 
         .order-broker-hd {
+            position: relative;
             width: 100%;
             min-height: 40px;
-            padding: 6px 14px;
+            padding: 6px 48px;
             display: flex;
             align-items: center;
             justify-content: center;
@@ -675,6 +764,31 @@
             font-size: 19px;
             font-weight: 800;
             cursor: pointer
+        }
+
+        .order-broker-count {
+            position: absolute;
+            left: 12px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .order-broker-count span {
+            min-width: 28px;
+            padding: 3px 7px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, .22);
+            font-size: 13px;
+            font-weight: 700;
+            line-height: 1.2;
+            text-align: center;
+            white-space: nowrap
+        }
+
+        .order-broker-count .package-count {
+            background: #ffe082;
+            color: #5d4037
         }
 
         .order-broker-tot {
@@ -1285,9 +1399,11 @@
         async function refreshFromSpreadsheet() {
             const u = (S.set.url || '').trim(), active = document.activeElement;
             if (!u || refreshing || loading || localUnsynced || pt || ST === 'busy' || document.hidden || ['INPUT', 'TEXTAREA', 'SELECT'].includes(active && active.tagName)) return;
+            const version = localVersion;
             refreshing = true;
             try {
                 const d = await (await fetch(u)).json(); if (!d || !d.pk) return;
+                if (version !== localVersion || localUnsynced || pt || ST === 'busy') return;
                 const remote = { foods: d.foods || [], pk: d.pk, orders: d.orders || [], shop: d.shop || [], shopHistory: d.shopHistory || [], prep: d.prep || {} };
                 const current = { foods: S.foods, pk: S.pk, orders: S.orders, shop: S.shop, shopHistory: S.shopHistory || [], prep: S.prep || {} };
                 if (JSON.stringify(remote) !== JSON.stringify(current)) {
@@ -1332,7 +1448,7 @@
                 orders.forEach(o => o.lines.forEach(line => {
                     const pack = S.pk.find(p => p.name === line.n);
                     if (!pack) return;
-                    (Array.isArray(pack.items) ? pack.items : []).forEach(id => {
+                    (Array.isArray(line.items) ? line.items : Array.isArray(pack.items) ? pack.items : []).forEach(id => {
                         if (S.foods.some(f => f.id === id)) counts[id] = (counts[id] || 0) + (+line.q || 0);
                     });
                 }));
@@ -1367,7 +1483,7 @@
 <div class=day-hd><div><div class=day-n>${esc(fDay(d))}</div><div class=day-d>${esc(fDateShort(d))}</div></div><div class=day-tot><small>Total</small><b>${tot} pcs</b></div></div>
 ${ks.map(k => `<div class="rc h" style="--c:${col(k)}"><span>${esc(k)}</span><b>${bp[k]}<small>pcs</small></b></div>`).join('')}
 <button class=det-btn onclick="togDet('${d}',this)">${OD[d] ? '▴ Rincian Pesanan' : '▾ Rincian Pesanan'}</button>
-<div class="card det-box" id="det-${d}" ${OD[d] ? '' : 'hidden'}>${L.map(o => `<div class=bk><span><b>${esc(o.broker || o.cust || '-')}</b>${o.broker && o.cust ? ' · ' + esc(o.cust) : ''}<small style="display:block;color:var(--mut)">${o.lines.map(x => x.q + '× ' + esc(x.n)).join('<br>')}${o.note ? '<br><span class="order-note">📝 ' + esc(o.note) + '</span>' : ''}</small></span><span style="text-align:right;font-size:12px;white-space:nowrap">${o.dl ? '✅ Antar' : '🚚 Belum'}<br>${o.pd ? '✅ Lunas' : '💰 Belum'}</span></div>`).join('')}</div>
+<div class="card det-box" id="det-${d}" ${OD[d] ? '' : 'hidden'}>${L.map(o => `<div class=bk><span><b>${esc(o.broker || o.cust || '-')}</b>${o.broker && o.cust ? ' · ' + esc(o.cust) : ''}<small style="display:block;color:var(--mut)">${o.lines.map(orderLineText).join('<br>')}${o.note ? '<br><span class="order-note">📝 ' + esc(o.note) + '</span>' : ''}</small></span><span style="text-align:right;font-size:12px;white-space:nowrap">${o.dl ? '✅ Antar' : '🚚 Belum'}<br>${o.pd ? '✅ Lunas' : '💰 Belum'}</span></div>`).join('')}</div>
 </section>`}).join('')
                     : `<div class=card><div class=emp>Belum ada pesanan mendatang<br><button class="b s" style="margin-top:10px" onclick="ORDER_MODE='new';go('order')">＋ Tambah Pesanan</button></div></div>`;
                 const packageBody = dates.length ? `<p style="margin:0 2px 12px;color:var(--mut);font-size:13px">Checklist bahan dari pesanan yang belum diantarkan.</p>${dates.map(d => {
@@ -1390,18 +1506,26 @@ ${ks.map(k => `<div class="rc h" style="--c:${col(k)}"><span>${esc(k)}</span><b>
             }
 
             /* ---------- PESANAN ---------- */
-            const blankOrderDraft = () => ({ date: today(), due: tmr(), broker: '', cust: '', note: '', q: {} });
+            const blankOrderDraft = () => ({ date: today(), due: tmr(), broker: '', cust: '', note: '', q: {}, items: {} });
             let D = blankOrderDraft(), OG = {}, ORDER_MODE = 'new', EDIT_ORDER_ID = '';
             const dTotal = () => S.pk.reduce((a, p) => a + (D.q[p.id] || 0) * p.price, 0);
             function orderLines() {
                 const original = EDIT_ORDER_ID && S.orders.find(o => o.id === EDIT_ORDER_ID);
                 const lines = S.pk.filter(p => D.q[p.id]).map(p => {
                     const previous = original && (original.lines || []).find(line => line.n === p.name);
-                    return { n: p.name, p: previous && previous.p != null ? +previous.p : p.price, q: D.q[p.id] };
+                    const line = { n: p.name, p: previous && previous.p != null ? +previous.p : p.price, q: D.q[p.id] };
+                    if (Array.isArray(D.items[p.id])) line.items = [...D.items[p.id]];
+                    return line;
                 });
                 if (!original) return lines;
                 const currentNames = new Set(S.pk.map(p => p.name));
                 return lines.concat((original.lines || []).filter(line => !currentNames.has(line.n)));
+            }
+            function orderLineText(line) {
+                const text = `${line.q}× ${line.n}`;
+                if (!Array.isArray(line.items)) return esc(text);
+                const contents = line.items.map(id => (S.foods.find(food => food.id === id) || {}).name || id).join(', ') || 'tanpa isi';
+                return esc(`${text} (Isi: ${contents})`)
             }
             const orderTotal = () => orderLines().reduce((total, line) => total + (+line.p || 0) * (+line.q || 0), 0);
             function preservedOrderLines() {
@@ -1438,7 +1562,7 @@ ${ks.map(k => `<div class="rc h" style="--c:${col(k)}"><span>${esc(k)}</span><b>
 <label>Nama perantara (yang membawa pesanan rekan)<input id=ob list=bl placeholder="mis. Bu Ani" value="${esc(D.broker)}"></label><datalist id=bl>${br.map(b => `<option value="${esc(b)}">`).join('')}</datalist>
 <label>Nama pemesan (opsional)<input id=oc placeholder="Rekan yang memesan" value="${esc(D.cust)}"></label>
 <label style="margin:0">Permintaan Tambahan<input id=on placeholder="contoh. Ayamnya Paha Bawah" value="${esc(D.note || '')}"></label></div>
-${preservedLinesHtml}<h3>${ORDER_MODE === 'edit' ? 'Ubah Paket' : 'Pilih Paket'}</h3><div class=pk-list id=pg></div>
+${preservedLinesHtml}<h3>${ORDER_MODE === 'edit' ? 'Ubah Paket' : 'Pilih Paket'}</h3><div class=pk-list id=pg></div><div id=order-customizations></div>
 <div class=bar><div><small>Total</small><b id=tt></b></div>${ORDER_MODE === 'edit' ? '<button class="b s" onclick="cancelOrderEdit()">Batal</button>' : ''}<button class=b onclick=saveOrder()>${ORDER_MODE === 'edit' ? 'Simpan' : '💾 Simpan'}</button></div>`;
                 $('#od').onchange = e => { D.date = e.target.value }; $('#udu').onchange = e => D.due = e.target.value;
                 $('#ob').oninput = e => D.broker = e.target.value; $('#oc').oninput = e => D.cust = e.target.value;
@@ -1449,6 +1573,7 @@ ${preservedLinesHtml}<h3>${ORDER_MODE === 'edit' ? 'Ubah Paket' : 'Pilih Paket'}
                 if (!S.pk.length) {
                     $('#pg').innerHTML = '<div class=card><div class=emp>Belum ada paket. Buat di tab Paket.</div></div>';
                     $('#tt').textContent = rp(orderTotal());
+                    renderOrderItemCustomizations();
                     return;
                 }
                 const gs = [], gm = {};
@@ -1465,7 +1590,27 @@ ${preservedLinesHtml}<h3>${ORDER_MODE === 'edit' ? 'Ubah Paket' : 'Pilih Paket'}
                     }).join('');
                     return `<div class="pk-acc ${op ? 'on' : ''}" data-grp="${esc(g.name)}" style="--c:${g.color}"><button type=button class=pk-hd aria-expanded="${op}" onclick="togGrp(this)"><span class=pk-t>${esc(g.name)}</span>${gq ? `<span class=pk-cnt>${gq}</span>` : ''}<span class=pk-ar>▼</span></button><div class=ord-grp-bd ${op ? '' : 'hidden'}>${itemsHtml}</div></div>`;
                 }).join('');
-                $('#tt').textContent = rp(orderTotal())
+                $('#tt').textContent = rp(orderTotal());
+                renderOrderItemCustomizations()
+            }
+            function renderOrderItemCustomizations() {
+                const container = $('#order-customizations');
+                if (!container) return;
+                const selected = S.pk.filter(p => (D.q[p.id] || 0) > 0);
+                if (!selected.length) { container.innerHTML = ''; return }
+                container.innerHTML = `<div class=card><b>Sesuaikan isi paket</b><p style="margin:5px 0 12px;color:var(--mut);font-size:12px">Pilih isi untuk setiap porsi. Perubahan isi tidak mengubah harga paket.</p>${selected.map(p => {
+                    const chosen = new Set(Array.isArray(D.items[p.id]) ? D.items[p.id] : (p.items || []));
+                    return `<section class=order-custom-pack><b>${esc(p.name)} · ${D.q[p.id]} porsi</b><div class=order-food-options>${S.foods.map(food => `<label><input type=checkbox ${chosen.has(food.id) ? 'checked' : ''} onchange="setOrderFood('${p.id}','${food.id}',this.checked)">${esc(food.name)}</label>`).join('') || '<span class=emp>Belum ada daftar makanan</span>'}</div></section>`;
+                }).join('')}</div>`
+            }
+            function setOrderFood(packId, foodId, checked) {
+                const pack = S.pk.find(p => p.id === packId);
+                if (!pack) return;
+                if (!Array.isArray(D.items[packId])) D.items[packId] = [...(pack.items || [])];
+                const items = new Set(D.items[packId]);
+                if (checked) items.add(foodId); else items.delete(foodId);
+                D.items[packId] = [...items];
+                renderOrderItemCustomizations()
             }
             function add(id, n) { D.q[id] = Math.max(0, (D.q[id] || 0) + n); if (navigator.vibrate) navigator.vibrate(15); cards() }
             function saveOrder() {
@@ -1485,19 +1630,20 @@ ${preservedLinesHtml}<h3>${ORDER_MODE === 'edit' ? 'Ubah Paket' : 'Pilih Paket'}
                     save(); toast('Perubahan pesanan tersimpan ✅'); vOrder();
                     return;
                 }
-                S.orders.push({ id: uid(), date: D.date, due: D.due, broker: D.broker.trim(), cust: D.cust.trim(), note: (D.note || '').trim(), lines, total: dTotal(), dl: false, pd: false });
-                save(); D.q = {}; D.cust = ''; D.note = ''; OG = {}; toast('Pesanan tersimpan ✅'); vOrder()
+                S.orders.push({ id: uid(), date: D.date, due: D.due, broker: D.broker.trim(), cust: D.cust.trim(), note: (D.note || '').trim(), lines, total: dTotal(), dl: false, pd: false, paymentType: 'cash' });
+                save(); D.q = {}; D.items = {}; D.cust = ''; D.note = ''; OG = {}; toast('Pesanan tersimpan ✅'); vOrder()
             }
             function editOrder(id) {
                 const order = S.orders.find(o => o.id === id);
                 if (!order || order.dl || order.pd) return toast('Pesanan hanya bisa diedit jika belum diantar dan belum dibayar');
                 EDIT_ORDER_ID = id;
-                D = { date: order.date || today(), due: order.due || tmr(), broker: order.broker || '', cust: order.cust || '', note: order.note || '', q: {} };
+                D = { date: order.date || today(), due: order.due || tmr(), broker: order.broker || '', cust: order.cust || '', note: order.note || '', q: {}, items: {} };
                 OG = {};
                 (order.lines || []).forEach(line => {
                     const pack = S.pk.find(p => p.name === line.n);
                     if (pack) {
                         D.q[pack.id] = (D.q[pack.id] || 0) + (+line.q || 0);
+                        if (Array.isArray(line.items)) D.items[pack.id] = [...line.items];
                         OG[pkGroup(pack)] = true;
                     }
                 });
@@ -1506,7 +1652,7 @@ ${preservedLinesHtml}<h3>${ORDER_MODE === 'edit' ? 'Ubah Paket' : 'Pilih Paket'}
             function cancelOrderEdit() {
                 EDIT_ORDER_ID = ''; D = blankOrderDraft(); OG = {}; ORDER_MODE = 'list'; vOrder(); scrollTo(0, 0)
             }
-            let OLG = {}, OF_DATE = '', OF_MONTH = today().slice(0, 7), ORDER_SEARCH = '';
+            let OLG = {}, OF_DATE = today(), OF_MONTH = today().slice(0, 7), ORDER_SEARCH = '';
             function toggleOrderGroup(button) { const name = button.dataset.broker; OLG[name] = !OLG[name]; ordList() }
             function shiftOrderMonth(delta) {
                 const [year, month] = OF_MONTH.split('-').map(Number);
@@ -1547,15 +1693,17 @@ ${preservedLinesHtml}<h3>${ORDER_MODE === 'edit' ? 'Ubah Paket' : 'Pilih Paket'}
                 l.forEach(o => { const name = brokerName(o); if (!groups.has(name)) groups.set(name, []); groups.get(name).push(o) });
                 $('#ol').innerHTML = [...groups.entries()].map(([name, orders]) => {
                     const open = !!OLG[name];
+                    const packageCount = orders.reduce((total, order) => total + (order.lines || []).reduce((sum, line) => sum + (+line.q || 0), 0), 0);
                     const unpaidOrders = orders.filter(o => !o.pd);
                     const paidOrders = orders.filter(o => o.pd);
                     const unpaid = unpaidOrders.reduce((a, o) => a + (+o.total || 0), 0);
                     const paid = paidOrders.reduce((a, o) => a + (+o.total || 0), 0);
                     const priceHtml = `${unpaidOrders.length ? `<span class="order-broker-tot unpaid">${rp(unpaid)}</span>` : ''}${paidOrders.length ? `<span class="order-broker-tot paid">${rp(paid)}</span>` : ''}`;
-                    return `<section class=order-broker><button class=order-broker-hd data-broker="${esc(name)}" aria-expanded="${open}" onclick="toggleOrderGroup(this)"><span>${open ? '▾' : '▴'}</span><span>${esc(name)}</span>${priceHtml}<span>${open ? '▾' : '▴'}</span></button><div class=order-broker-bd ${open ? '' : 'hidden'}>${orders.map(o => `<div class=card style="margin-bottom:10px"><div class=li style="border:0;padding:0"><span><b>${o.broker && o.cust ? esc(o.broker) + ' · ' + esc(o.cust) : esc(o.cust || o.broker || '-')}</b><i class=m>${o.lines.map(x => x.q + '× ' + esc(x.n)).join(', ')}${o.note ? '<br><span class="order-note">📝 ' + esc(o.note) + '</span>' : ''}<br>Deadline ${fd(o.due)}${!o.dl && o.due < today() ? ' <span class=late>· lewat deadline</span>' : ''}</i></span><b>${rp(o.total)}</b>${!o.dl && !o.pd ? `<button type=button class="ic m edit" title="Edit pesanan" aria-label="Edit pesanan ${esc(o.cust || o.broker || '')}" onclick="editOrder('${o.id}')">✏️</button>` : ''}<button class=ic onclick="delOrder('${o.id}')">✕</button></div><div class=tg><button class="t ${o.dl ? 'y' : ''}" onclick="tog('${o.id}','dl')">${o.dl ? '✅ Sudah diantar' : '🚚 Belum diantar'}</button><button class="t ${o.pd ? 'y' : ''}" onclick="tog('${o.id}','pd')">${o.pd ? '✅ Sudah dibayar' : '💰 Belum dibayar'}</button></div></div>`).join('')}</div></section>`
+                    return `<section class=order-broker><button class=order-broker-hd data-broker="${esc(name)}" aria-expanded="${open}" onclick="toggleOrderGroup(this)"><span class=order-broker-count><span title="${orders.length} pesanan" aria-label="${orders.length} pesanan">${orders.length}</span><span class=package-count title="${packageCount} paket dipesan" aria-label="${packageCount} paket dipesan">${packageCount}</span></span><span>${open ? '▾' : '▴'}</span><span>${esc(name)}</span>${priceHtml}<span>${open ? '▾' : '▴'}</span></button><div class=order-broker-bd ${open ? '' : 'hidden'}>${orders.map(o => `<div class=card style="margin-bottom:10px"><div class=li style="border:0;padding:0"><span><b>${o.broker && o.cust ? esc(o.broker) + ' · ' + esc(o.cust) : esc(o.cust || o.broker || '-')}</b><i class=m>${o.lines.map(orderLineText).join(', ')}${o.note ? '<br><span class="order-note">📝 ' + esc(o.note) + '</span>' : ''}<br>Deadline ${fd(o.due)}${!o.dl && o.due < today() ? ' <span class=late>· lewat deadline</span>' : ''}</i></span><b>${rp(o.total)}</b>${!o.dl && !o.pd ? `<button type=button class="ic m edit" title="Edit pesanan" aria-label="Edit pesanan ${esc(o.cust || o.broker || '')}" onclick="editOrder('${o.id}')">✏️</button>` : ''}<button class=ic onclick="delOrder('${o.id}')">✕</button></div><div class=order-payment><span>Tipe pembayaran</span><div class=payment-options><label><input type=radio name="payment-${o.id}" value=cash ${(o.paymentType || 'cash') === 'cash' ? 'checked' : ''} ${o.pd ? '' : 'disabled'} onchange="setOrderPayment('${o.id}',this.value)">Cash</label><label><input type=radio name="payment-${o.id}" value=transfer ${o.paymentType === 'transfer' ? 'checked' : ''} ${o.pd ? '' : 'disabled'} onchange="setOrderPayment('${o.id}',this.value)">Transfer</label></div></div><div class=tg><button class="t ${o.dl ? 'y' : ''}" onclick="tog('${o.id}','dl')">${o.dl ? '✅ Sudah diantar' : '🚚 Belum diantar'}</button><button class="t ${o.pd ? 'y' : ''}" onclick="tog('${o.id}','pd')">${o.pd ? '✅ Sudah dibayar' : '💰 Belum dibayar'}</button></div></div>`).join('')}</div></section>`
                 }).join('')
             }
             function tog(id, k) { const o = S.orders.find(o => o.id === id); o[k] = !o[k]; save(); ordList() }
+            function setOrderPayment(id, paymentType) { const o = S.orders.find(o => o.id === id); if (!o) return; o.paymentType = paymentType === 'transfer' ? 'transfer' : 'cash'; save() }
             function delOrder(id) { if (confirm('Hapus pesanan ini?')) { S.orders = S.orders.filter(o => o.id !== id); save(); ordList() } }
 
             /* ---------- PAKET ---------- */
@@ -1613,6 +1761,31 @@ ${tot ? `<a class="b w" style="display:block;text-align:center;text-decoration:n
             function shopPurchaseSnapshot(x) {
                 return { id: uid(), sourceId: x.id, name: x.name, qty: shQty(x), unit: x.unit || '', price: Math.max(0, +x.price || 0), purchasedAt: new Date().toISOString() };
             }
+            async function saveShopNow(successMessage = 'Daftar belanja tersimpan ✅') {
+                clearTimeout(pt); pt = undefined;
+                const snapshot = JSON.stringify({ shop: S.shop, shopHistory: S.shopHistory });
+                const synced = await pushNow();
+                if (!synced) {
+                    toast('Tersimpan di perangkat, gagal sinkron ke Spreadsheet');
+                    return false;
+                }
+                try {
+                    const remote = await (await fetch((S.set.url || '').trim())).json();
+                    const remoteSnapshot = JSON.stringify({ shop: remote.shop || [], shopHistory: remote.shopHistory || [] });
+                    if (snapshot !== remoteSnapshot) {
+                        localUnsynced = true;
+                        setSt('err', 'Daftar belanja belum terkonfirmasi di Spreadsheet');
+                        toast('Spreadsheet belum menerima perubahan daftar belanja');
+                        return false;
+                    }
+                    toast(successMessage);
+                    return true;
+                } catch (e) {
+                    setSt('err', 'Gagal memeriksa daftar belanja: ' + (e.message || 'periksa koneksi'));
+                    toast('Belum dapat memastikan daftar belanja tersimpan di Spreadsheet');
+                    return false;
+                }
+            }
             function syncShopHistory() {
                 let changed = false;
                 S.shop.filter(x => x.done).forEach(x => {
@@ -1650,32 +1823,34 @@ ${dn.length ? `<button class="b s w" onclick=clrShop()>Bersihkan yang sudah dibe
                     return `<div class=sh-history-row><div class=sh-history-info><b>${esc(x.name)}</b><small>${meta}</small></div><b class=sh-tot>${price ? rp(shSub(x)) : '-'}</b><button class="b s sh-repeat" onclick="repeatShop('${x.id}')">↻ Beli lagi</button></div>`;
                 }).join('') : '<div class=emp>Belum ada riwayat barang dibeli</div>'}</div></details>`
             }
-            function addShop() {
+            async function addShop() {
                 const n = $('#ns').value.trim();
                 if (!n) return toast('Isi nama barang dulu');
                 const qv = $('#nq').value.trim(), q = qv === '' ? 1 : Math.max(0, parseFloat(qv) || 0);
                 const u = $('#nu').value.trim(), p = Math.max(0, +$('#np').value || 0);
                 S.shop.unshift({ id: uid(), name: n, qty: q, unit: u, price: p, done: false });
                 save(); vShop();
+                clearTimeout(pt); pt = undefined;
+                await saveShopNow('Barang ditambahkan dan tersimpan ✅');
             }
             function togShopEd(id) { SE[id] = !SE[id]; vShop() }
-            function edShop(id, k, v) { const x = S.shop.find(x => x.id === id); if (!x) return; x[k] = v; const history = x.done && S.shopHistory.find(item => item.sourceId === id); if (history) history[k] = v; save(); vShop() }
-            function tgShop(id) {
+            async function edShop(id, k, v) { const x = S.shop.find(x => x.id === id); if (!x) return; x[k] = v; const history = x.done && S.shopHistory.find(item => item.sourceId === id); if (history) history[k] = v; save(); vShop(); await saveShopNow() }
+            async function tgShop(id) {
                 const x = S.shop.find(x => x.id === id);
                 if (!x) return;
                 x.done = !x.done;
                 if (x.done) S.shopHistory.unshift(shopPurchaseSnapshot(x));
                 else S.shopHistory = S.shopHistory.filter(item => item.sourceId !== id);
-                save(); vShop()
+                save(); vShop(); await saveShopNow()
             }
-            function repeatShop(id) {
+            async function repeatShop(id) {
                 const x = S.shopHistory.find(item => item.id === id);
                 if (!x) return toast('Riwayat belanja tidak ditemukan');
                 S.shop.unshift({ id: uid(), name: x.name, qty: shQty(x), unit: x.unit || '', price: Math.max(0, +x.price || 0), done: false });
-                save(); vShop(); toast('Barang ditambahkan ke daftar belanja')
+                save(); vShop(); await saveShopNow('Barang ditambahkan ke daftar belanja ✅')
             }
-            function delShop(id) { delete SE[id]; S.shop = S.shop.filter(x => x.id !== id); save(); vShop() }
-            function clrShop() { S.shop = S.shop.filter(x => !x.done); Object.keys(SE).forEach(id => { if (!S.shop.some(x => x.id === id)) delete SE[id] }); save(); vShop() }
+            async function delShop(id) { delete SE[id]; S.shop = S.shop.filter(x => x.id !== id); save(); vShop(); await saveShopNow() }
+            async function clrShop() { S.shop = S.shop.filter(x => !x.done); Object.keys(SE).forEach(id => { if (!S.shop.some(x => x.id === id)) delete SE[id] }); save(); vShop(); await saveShopNow() }
 
             /* ---------- LAPORAN ---------- */
             let R = { m: 'day', d: today(), mo: today().slice(0, 7) };
@@ -1759,7 +1934,7 @@ function writeData(ss, data) {
   });
   orders.forEach(function(o) {
     (Array.isArray(o.lines) ? o.lines : []).forEach(function(line) {
-      lineRows.push([o.id || '', line.n || '', number(line.p), number(line.q)]);
+            lineRows.push([o.id || '', line.n || '', number(line.p), number(line.q), Array.isArray(line.items) ? JSON.stringify(line.items) : '']);
     });
   });
   Object.keys(prep).forEach(function(date) {
@@ -1774,10 +1949,10 @@ function writeData(ss, data) {
     return [x.id || '', x.name || '', number(x.price), x.color || '', x.group || ''];
   }));
   writeTable(ss, 'Isi Paket', ['paket_id', 'makanan_id'], itemRows);
-  writeTable(ss, 'Pesanan', ['id', 'tanggal_order', 'deadline', 'perantara', 'pemesan', 'catatan', 'total', 'sudah_diantar', 'sudah_dibayar'], orders.map(function(x) {
-    return [x.id || '', x.date || '', x.due || '', x.broker || '', x.cust || '', x.note || '', number(x.total), !!x.dl, !!x.pd];
+    writeTable(ss, 'Pesanan', ['id', 'tanggal_order', 'deadline', 'perantara', 'pemesan', 'catatan', 'total', 'sudah_diantar', 'sudah_dibayar', 'tipe_pembayaran'], orders.map(function(x) {
+        return [x.id || '', x.date || '', x.due || '', x.broker || '', x.cust || '', x.note || '', number(x.total), !!x.dl, !!x.pd, x.paymentType || 'cash'];
   }));
-  writeTable(ss, 'Rincian Pesanan', ['pesanan_id', 'nama_paket', 'harga_satuan', 'qty'], lineRows);
+    writeTable(ss, 'Rincian Pesanan', ['pesanan_id', 'nama_paket', 'harga_satuan', 'qty', 'isi_override_json'], lineRows);
   writeTable(ss, 'Belanja', ['id', 'nama_barang', 'qty', 'satuan', 'harga_satuan', 'sudah_dibeli'], shop.map(function(x) {
     return [x.id || '', x.name || '', number(x.qty), x.unit || '', number(x.price), !!x.done];
   }));
@@ -1789,6 +1964,43 @@ function writeData(ss, data) {
   meta.clearContents();
   meta.getRange(1, 1, 2, 2).setValues([['schema_version', 'updated_at'], ['1', new Date().toISOString()]]);
   meta.hideSheet();
+}
+function readLegacyShop(ss, name) {
+    var sheet = ss.getSheetByName(name);
+    if (!sheet || sheet.getLastRow() < 2) return [];
+    var data = sheet.getDataRange().getValues(), header = data[0].map(function(value) { return String(value).trim().toLowerCase(); });
+    var find = function(names, fallback) {
+        var index = header.findIndex(function(value) { return names.some(function(candidate) { return value.indexOf(candidate) >= 0; }); });
+        return index >= 0 ? index : fallback;
+    };
+    var idCol = find(['id'], 0), nameCol = find(['nama_barang', 'nama barang'], 1), qtyCol = find(['qty', 'jumlah'], 2);
+    var unitCol = find(['satuan', 'unit'], 3), priceCol = find(['harga_satuan', 'harga satuan', 'harga_sat'], 4);
+    var doneCol = find(['sudah_dibeli', 'sudah dibeli', 'sudah_di', 'dibeli'], 5);
+    return data.slice(1).filter(function(row) { return row.some(function(value) { return value !== '' && value !== null; }); }).map(function(row) {
+        var itemName = text(row[nameCol]).trim();
+        if (!itemName) return null;
+        return { id: text(row[idCol]) || uid(), name: itemName, qty: number(row[qtyCol]) || 1, unit: text(row[unitCol]), price: number(row[priceCol]), done: bool(row[doneCol]) };
+    }).filter(function(item) { return !!item; });
+}
+function migrateLegacyShopping(ss, data) {
+    var legacyShop = readLegacyShop(ss, 'Belanja'), legacyHistory = readLegacyShop(ss, 'Riwayat Belanja');
+    var currentShop = Array.isArray(data.shop) ? data.shop : [], currentHistory = Array.isArray(data.shopHistory) ? data.shopHistory : [];
+    var known = {};
+    currentShop.concat(currentHistory).forEach(function(item) { if (item && item.id) known[item.id] = true; });
+    legacyShop.forEach(function(item) {
+        if (known[item.id]) return;
+        if (item.done) currentHistory.push({ id: uid(), sourceId: item.id, name: item.name, qty: item.qty, unit: item.unit, price: item.price, purchasedAt: new Date().toISOString() });
+        else currentShop.push(item);
+        known[item.id] = true;
+    });
+    legacyHistory.forEach(function(item) {
+        if (known[item.id]) return;
+        currentHistory.push({ id: uid(), sourceId: item.id, name: item.name, qty: item.qty, unit: item.unit, price: item.price, purchasedAt: new Date().toISOString() });
+        known[item.id] = true;
+    });
+    data.shop = currentShop;
+    data.shopHistory = currentHistory;
+    return data;
 }
 function readTable(ss, name) {
   var sheet = ss.getSheetByName(name);
@@ -1810,12 +2022,17 @@ function readData(ss) {
     return { id: id, name: text(row[1]), price: number(row[2]), color: text(row[3]), group: text(row[4]), items: items[id] || [] };
   });
   var orders = readTable(ss, 'Pesanan').map(function(row) {
-    return { id: text(row[0]), date: dateText(row[1]), due: dateText(row[2]), broker: text(row[3]), cust: text(row[4]), note: text(row[5]), total: number(row[6]), dl: bool(row[7]), pd: bool(row[8]), lines: [] };
+    return { id: text(row[0]), date: dateText(row[1]), due: dateText(row[2]), broker: text(row[3]), cust: text(row[4]), note: text(row[5]), total: number(row[6]), dl: bool(row[7]), pd: bool(row[8]), paymentType: text(row[9]) || 'cash', lines: [] };
   });
   var byId = {};
   orders.forEach(function(order) { byId[order.id] = order; });
   readTable(ss, 'Rincian Pesanan').forEach(function(row) {
-    if (byId[text(row[0])]) byId[text(row[0])].lines.push({ n: text(row[1]), p: number(row[2]), q: number(row[3]) });
+        if (byId[text(row[0])]) {
+            var line = { n: text(row[1]), p: number(row[2]), q: number(row[3]) }, customItems = null;
+            try { customItems = JSON.parse(text(row[4])); } catch (e) {}
+            if (Array.isArray(customItems)) line.items = customItems;
+            byId[text(row[0])].lines.push(line);
+        }
   });
   var shop = readTable(ss, 'Belanja').map(function(row) {
     return { id: text(row[0]), name: text(row[1]), qty: number(row[2]), unit: text(row[3]), price: number(row[4]), done: bool(row[5]) };
