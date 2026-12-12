@@ -1049,6 +1049,22 @@
             border-color: var(--pri)
         }
 
+        .food-edit-row {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto;
+            gap: 8px;
+            align-items: center;
+            margin-bottom: 8px
+        }
+
+        .food-edit-row input {
+            margin: 0
+        }
+
+        .food-edit-row button {
+            min-width: 42px
+        }
+
         .li {
             display: flex;
             align-items: center;
@@ -1369,7 +1385,12 @@
             S = { foods: F.map((n, i) => ({ id: 'f' + i, name: n })), pk: [{ id: 'p1', name: 'Paket Nasduk', items: ['f0', 'f2', 'f3', 'f4', 'f7'], price: 15000, color: '#1f8a5b' }, { id: 'p2', name: 'Paket Naskun', items: ['f1', 'f2', 'f3', 'f5', 'f7'], price: 15000, color: '#f5b301' }], orders: [], shop: [], shopHistory: [], set: { theme: 'auto', url: '' } }
         }
         S.set = S.set || { theme: 'auto', url: '' }; if (!S.set.url) S.set.url = DEF_URL; S.prep = S.prep || {}; S.shop = S.shop || []; S.shopHistory = Array.isArray(S.shopHistory) ? S.shopHistory : [];
-        const save = np => { try { localStorage.setItem(K, JSON.stringify(S)) } catch (e) { } if (!np) autoPush() };
+        const save = np => {
+            let localSaved = true;
+            try { localStorage.setItem(K, JSON.stringify(S)) } catch (e) { localSaved = false; setSt('err', 'Gagal menyimpan ke perangkat: penyimpanan browser penuh atau diblokir') }
+            if (!np) autoPush();
+            return localSaved
+        };
         let ST = 'off', ST_MSG = '', loading = false, pt, localUnsynced = false, localVersion = 0, refreshing = false;
         function setSt(s, m) { ST = s; ST_MSG = m || ''; const d = $('#dot'); if (d) { d.className = 'dot ' + s; d.title = m || '' } }
         const hhmm = () => new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
@@ -1713,7 +1734,7 @@ ${preservedLinesHtml}<h3>${ORDER_MODE === 'edit' ? 'Ubah Paket' : 'Pilih Paket'}
             function vPack() {
                 const grps = [...new Set(['Nasi Uduk', 'Nasi Kuning', 'Nasi Uduk Jumat', 'Nasi Kuning Jumat', ...S.pk.map(p => pkGroup(p))])];
                 if (PO.foods === undefined) PO.foods = true;
-                $('#v').innerHTML = `<div class=pack-page><div class="pk-acc ${PO.foods ? 'on' : ''}" id=pk-foods style="--c:var(--pri)"><button type=button class=pk-hd aria-expanded="${!!PO.foods}" onclick="toggleFoodList()"><span class=pk-t>Isi paket (daftar makanan)</span><span class=pk-ar>▼</span></button><div class="card pk-bd" ${PO.foods ? '' : 'hidden'}><div class="row2 food-add"><input id=nf placeholder="Tambah makanan..." onkeydown="if(event.key==='Enter')addFood()"><button class=b aria-label="Tambah makanan" onclick=addFood()>＋</button></div><details class=food-inventory><summary>Daftar makanan saat ini (${S.foods.length})</summary><div class=chips>${S.foods.map(f => `<span class="chip x">${esc(f.name)}<button aria-label="Hapus ${esc(f.name)}" onclick="delFood('${f.id}')">✕</button></span>`).join('') || '<span class=emp>Kosong</span>'}</div></details></div></div>
+                $('#v').innerHTML = `<div class=pack-page><div class="pk-acc ${PO.foods ? 'on' : ''}" id=pk-foods style="--c:var(--pri)"><button type=button class=pk-hd aria-expanded="${!!PO.foods}" onclick="toggleFoodList()"><span class=pk-t>Isi paket (daftar makanan)</span><span class=pk-ar>▼</span></button><div class="card pk-bd" ${PO.foods ? '' : 'hidden'}><div class="row2 food-add"><input id=nf placeholder="Tambah makanan..." onkeydown="if(event.key==='Enter')addFood()"><button class=b aria-label="Tambah makanan" onclick=addFood()>＋</button></div><details class=food-inventory><summary>Daftar makanan saat ini (${S.foods.length})</summary><div>${S.foods.map(f => `<div class="food-edit-row"><input aria-label="Nama makanan" value="${esc(f.name)}" onchange="renameFood('${f.id}',this.value)"><button type=button class="b d s" aria-label="Hapus ${esc(f.name)}" onclick="delFood('${f.id}')">✕</button></div>`).join('') || '<span class=emp>Kosong</span>'}</div></details></div></div>
 <h3>Paket &amp; Harga</h3><datalist id=gl>${grps.map(g => `<option value="${esc(g)}">`).join('')}</datalist><div class=pk-list>${S.pk.length ? S.pk.map((p, pi) => {
                     const c = pc(p, pi), op = !!PO[p.id]; return `<div class="pk-acc ${op ? 'on' : ''}" id="pk-${p.id}" style="--c:${c}"><button type=button class=pk-hd aria-expanded="${op}" onclick="togPk('${p.id}')"><span class=pk-t>${esc(p.name) || 'Tanpa nama'}</span><span class=pk-ar>▼</span></button><div class="card pk-bd" ${op ? '' : 'hidden'}><label>Nama paket<input value="${esc(p.name)}" oninput="this.closest('.pk-acc').querySelector('.pk-t').textContent=this.value||'Tanpa nama'" onchange="pEdit('${p.id}','name',this.value)"></label>
 <label>Kategori / Grup (halaman Pesanan)<input list=gl placeholder="${esc(pkGroup({ name: p.name }))}" value="${esc(p.group || '')}" onchange="pEdit('${p.id}','group',this.value.trim())"></label>
@@ -1724,6 +1745,17 @@ ${preservedLinesHtml}<h3>${ORDER_MODE === 'edit' ? 'Ubah Paket' : 'Pilih Paket'}
             }
             function addFood() { const n = $('#nf').value.trim(); if (!n) return; S.foods.push({ id: uid(), name: n }); save(); vPack() }
             function delFood(id) { if (!confirm('Hapus makanan ini dari semua paket?')) return; S.foods = S.foods.filter(f => f.id !== id); S.pk.forEach(p => p.items = p.items.filter(i => i !== id)); save(); vPack() }
+            function renameFood(id, value) {
+                const name = value.trim();
+                if (!name) { vPack(); toast('Nama makanan tidak boleh kosong'); return }
+                const food = S.foods.find(f => f.id === id);
+                if (!food) return;
+                if (food.name === name) return;
+                food.name = name;
+                save();
+                vPack();
+                toast('Nama makanan diperbarui ✅')
+            }
             function pEdit(id, k, v) { S.pk.find(p => p.id === id)[k] = v; if (k === 'name') { const a = document.getElementById('pk-' + id); const t = a && a.querySelector('.pk-t'); if (t) t.textContent = v || 'Tanpa nama' } save() }
             function pTog(id, f) { const p = S.pk.find(p => p.id === id); p.items = p.items.includes(f) ? p.items.filter(i => i !== f) : [...p.items, f]; save() }
             function pColor(id, c, b) { S.pk.find(p => p.id === id).color = c; save(); const a = document.getElementById('pk-' + id); if (a) a.style.setProperty('--c', c); b.parentNode.querySelectorAll('.sw').forEach(x => x.classList.toggle('on', x === b)) }
@@ -1735,15 +1767,14 @@ ${preservedLinesHtml}<h3>${ORDER_MODE === 'edit' ? 'Ubah Paket' : 'Pilih Paket'}
             function vRec() {
                 const L = S.orders.filter(o => C.m === 'd' ? o.due === C.d : o.due >= today());
                 const bp = {}, bb = {}; let tot = 0;
-                L.forEach(o => { const b = o.broker || o.cust || '-'; bb[b] = bb[b] || { q: 0, t: {} }; o.lines.forEach(x => { bp[x.n] = (bp[x.n] || 0) + x.q; tot += x.q; bb[b].q += x.q; bb[b].t[x.n] = (bb[b].t[x.n] || 0) + x.q }) });
+                L.forEach(o => { const b = o.broker || o.cust || '-'; bb[b] = bb[b] || { q: 0, t: {} }; o.lines.forEach(x => { bp[x.n] = (bp[x.n] || 0) + x.q; tot += x.q; bb[b].q += x.q; bb[b].t[x.n] = (bb[b].t[x.n] || 0) + x.q * x.p }); });
                 const col = n => { const i = S.pk.findIndex(p => p.name === n); return i < 0 ? PAL[0] : pc(S.pk[i], i) };
                 const ks = Object.keys(bp);
                 RT = 'Rekap pesanan ' + (C.m === 'd' ? 'deadline ' + fd(C.d) : 'semua yang akan datang') + '\n' + ks.map(k => k + ' --> ' + bp[k] + ' box').join('\n') + '\nTotal ' + tot + ' box';
                 ($('#ord-sub') || $('#v')).innerHTML = `<div class=seg><button class="${C.m === 'd' ? 'on' : ''}" onclick="C.m='d';vRec()">Per tanggal deadline</button><button class="${C.m === 'a' ? 'on' : ''}" onclick="C.m='a';vRec()">Semua mendatang</button></div>
-${C.m === 'd' ? `<label>Tanggal deadline<input type=date value="${C.d}" onchange="C.d=this.value;vRec()"></label>` : ''}
-<div class=stat><div class=w><small>Total yang harus dibuat</small><b>${tot} box</b></div><div><small>Jumlah pesanan</small><b>${L.length}</b></div><div><small>Jenis paket</small><b>${ks.length}</b></div></div>
-${ks.map(k => `<div class=rc style="--c:${col(k)}"><span>${esc(k)}</span><b>${bp[k]} <small>box</small></b></div>`).join('') || '<div class=emp>Belum ada pesanan untuk pilihan ini</div>'}
-${tot ? `<a class="b w" style="display:block;text-align:center;text-decoration:none;border-radius:14px;padding:13px;font-weight:700;color:#fff;background:#25a244;margin-top:8px" href="https://wa.me/?text=${encodeURIComponent(RT)}" target="_blank" rel="noopener">💬 Kirim ke WhatsApp</a><button class="b s w" onclick="copyRec()">📋 Salin teks rekap</button><textarea id=rta readonly hidden style="margin-top:8px" onclick=this.select()></textarea><h3>Rincian per perantara</h3><div class=card style="padding:8px 14px">${Object.entries(bb).map(([k, v]) => `<div class=bk><span>${esc(k)}<small style="display:block;color:var(--mut)">${Object.entries(v.t).map(([n, q]) => q + '× ' + esc(n)).join(', ')}</small></span><b>${v.q} box</b></div>`).join('')}</div>` : ''}`
+${C.m === 'd' ? `<label>Tanggal deadline<input type=date value="${C.d}" onchange="C.d=this.value;vRec()"></label>` : C.m === 'mon' ? `<label>Bulan deadline<input type=month value="${C.mo}" onchange="C.mo=this.value;vRec()"></label>` : ''}
+<div class=stat><div class=w><small>Total pendapatan</small><b>${rp(tot)}</b></div><div><small>Jumlah pesanan</small><b>${L.length}</b></div><div><small>Total porsi</small><b>${por}</b></div><div><small>Belum dibayar</small><b>${rp(unp)}</b></div><div><small>Belum diantar</small><b>${und} pesanan</b></div></div>
+<h3>Per paket</h3><div class=card style="padding:8px 14px">${row(bp)}</div><h3>Per perantara</h3><div class=card style="padding:8px 14px">${row(bb)}</div>`
             }
             function copyRec() {
                 const done = () => toast('Rekap disalin ✅');
@@ -1859,7 +1890,7 @@ ${dn.length ? `<button class="b s w" onclick=clrShop()>Bersihkan yang sudah dibe
                 const L = S.orders.filter(f); let tot = 0, por = 0; const bp = {}, bb = {}, unp = L.filter(o => !o.pd).reduce((a, o) => a + o.total, 0), und = L.filter(o => !o.dl).length;
                 L.forEach(o => { tot += o.total; o.lines.forEach(x => { por += x.q; (bp[x.n] = bp[x.n] || { q: 0, t: 0 }).q += x.q; bp[x.n].t += x.q * x.p }); const b = o.broker || o.cust || '-'; (bb[b] = bb[b] || { q: 0, t: 0 }); bb[b].t += o.total; o.lines.forEach(x => bb[b].q += x.q) });
                 const row = (o) => Object.entries(o).sort((a, b) => b[1].t - a[1].t).map(([k, v]) => `<div class=bk><span>${esc(k)} <small style="color:var(--mut)">· ${v.q} porsi</small></span><b>${rp(v.t)}</b></div>`).join('') || '<div class=emp>Belum ada data</div>';
-                $('#v').innerHTML = `<div class=seg>${[['day', 'Harian'], ['mon', 'Bulanan'], ['all', 'Semua']].map(x => `<button class="${R.m === x[0] ? 'on' : ''}" onclick="R.m='${x[0]}';vRep()">${x[1]}</button>`).join('')}</div>
+                $('#v').innerHTML = `<div class=seg>${[['day', 'Harian'], ['mon', 'Bulanan'], ['all', 'Semua']].map(x => `<button class="${R.m === x[0] ? 'on' : ''}" onclick="R.m='${x[0]}';vRep()">Per tanggal deadline</button>`).join('')}</div>
 ${R.m === 'day' ? `<label>Tanggal deadline<input type=date value="${R.d}" onchange="R.d=this.value;vRep()"></label>` : R.m === 'mon' ? `<label>Bulan deadline<input type=month value="${R.mo}" onchange="R.mo=this.value;vRep()"></label>` : ''}
 <div class=stat><div class=w><small>Total pendapatan</small><b>${rp(tot)}</b></div><div><small>Jumlah pesanan</small><b>${L.length}</b></div><div><small>Total porsi</small><b>${por}</b></div><div><small>Belum dibayar</small><b>${rp(unp)}</b></div><div><small>Belum diantar</small><b>${und} pesanan</b></div></div>
 <h3>Per paket</h3><div class=card style="padding:8px 14px">${row(bp)}</div><h3>Per perantara</h3><div class=card style="padding:8px 14px">${row(bb)}</div>`
@@ -2063,11 +2094,12 @@ function dateText(value) {
 }
 function timestampText(value) {
   return value instanceof Date ? value.toISOString() : text(value);
-}`;
+}
+`;
             function vSet() {
                 $('#v').innerHTML = `<h3>Sinkronisasi Google Spreadsheet</h3><div class=card><label>Alamat Web App (Apps Script)<input id=su type=url placeholder="https://script.google.com/macros/s/.../exec" value="${esc(S.set.url)}" onchange="S.set.url=this.value.trim();save(true);ping()"></label>
 <button class="b w" onclick="sync('push')">⬆️ Kirim data ke Spreadsheet</button><button class="b s w" onclick="sync('pull')">⬇️ Ambil data dari Spreadsheet sekarang</button><p id=ss style="color:var(--mut);font-size:12px"></p><p style="font-size:12px;color:var(--mut)">Lingkaran di pojok kanan atas: 🟢 terhubung · ⚪ berkedip saat menyimpan · 🔴 gagal terhubung (ketuk untuk coba lagi) · ⚪ redup bila alamat belum diatur. Data otomatis tersimpan dan diperiksa dari Spreadsheet setiap 10 detik. Saat sedang mengetik atau menyimpan, pembaruan ditunda agar isian tidak tertimpa.</p>
-<details><summary style="color:var(--pri);font-weight:600">Cara menyambungkan</summary><ol style="padding-left:18px;color:var(--mut);font-size:13px"><li>Buka Google Sheets (mis. dbase_di) → Ekstensi → Apps Script.</li><li>Hapus isi, tempel kode di bawah, lalu simpan.</li><li>Jika sudah pernah deploy: Deploy → Manage deployments → Edit, pilih <b>New version</b>, lalu Deploy. Jika belum, pilih New deployment → Aplikasi web; akses: <b>Siapa saja</b>.</li><li>Salin URL Web App, tempel di kolom di atas.</li><li>Buat salinan spreadsheet terlebih dahulu. Saat kode baru pertama kali membaca database lama, data di Data!A1 akan dipindahkan ke sheet tabel; sheet lama disimpan tersembunyi sebagai cadangan.</li></ol><textarea readonly id=gs onclick=this.select()>${esc(GS)}</textarea><button class="b s w" onclick="copyGS()">Salin kode</button></details></div>
+<details><summary style="color:var(--pri);font-weight:600">Cara menyambungkan</summary><ol style="padding-left:18px;color:var(--mut)"><li>Buka Google Sheets (mis. dbase_di) → Ekstensi → Apps Script.</li><li>Hapus isi, tempel kode di bawah, lalu simpan.</li><li>Jika sudah pernah deploy: Deploy → Manage deployments → Edit, pilih <b>New version</b>, lalu Deploy. Jika belum, pilih New deployment → Aplikasi web; akses: <b>Siapa saja</b>.</li><li>Salin URL Web App, tempel di kolom di atas.</li><li>Buat salinan spreadsheet terlebih dahulu. Saat kode baru pertama kali membaca database lama, data di Data!A1 akan dipindahkan ke sheet tabel; sheet lama disimpan tersembunyi sebagai cadangan.</li></ol><textarea readonly id=gs onclick=this.select()>${esc(GS)}</textarea><button class="b s w" onclick="copyGS()">Salin kode</button></details></div>
 <h3>Cadangan</h3><div class=card><button class="b s w" style="margin:0" onclick=exp()>Unduh cadangan (.json)</button></div>
 <p class=emp>Dapur Mpok Di · data tersimpan di perangkat ini</p>`
             }
@@ -2085,18 +2117,9 @@ function timestampText(value) {
                 }
                 catch (e) { setSt('err', 'Gagal mengambil: ' + (e.message || 'tidak tersambung')); s.textContent = ST_MSG }
             }
-            function exp() { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(S)], { type: 'application/json' })); a.download = 'dapur-mpok-di-' + today() + '.json'; a.click() }
+            function exp() { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(S, null, 2)])); a.download = 'dapur-mpok-di-' + today() + '.json'; a.click(); URL.revokeObjectURL(a.href) }
             theme(); go('home');
-            if (fresh) {
-                loading = true; (async () => {
-                    setSt('busy', 'Memuat data...'); try {
-                        const t = await (await fetch(S.set.url)).text(); setSt('ok', 'Terhubung ke Spreadsheet');
-                        try { const d = JSON.parse(t); if (d && d.pk && d.pk.length) { Object.assign(S, { foods: d.foods, pk: d.pk, orders: d.orders || [], shop: d.shop || [], shopHistory: d.shopHistory || [], prep: d.prep || {} }); save(true); go(tab); toast('Data dimuat dari Spreadsheet ✅') } } catch (e) { }
-                    }
-                        catch (e) { setSt('err', 'Gagal terhubung: ' + (e.message || 'periksa alamat & izin')) } loading = false
-                })()
-            } else ping();
-    </script>
+        </script>
 </body>
 
 </html>
