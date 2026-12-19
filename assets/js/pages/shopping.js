@@ -223,12 +223,14 @@ async function renderStock(el) {
   el.querySelectorAll('[data-hist]').forEach(b => b.onclick = async () => {
     const s = stock.find(x => x.id === b.dataset.hist);
     const tx = await repo.inventory.transactions(s.id);
-    openModal({
+    const m = openModal({
       title: `Riwayat — ${s.name}`,
       body: tx.length ? tx.map(t => `<div class="row between" style="padding:7px 0;border-bottom:1px solid var(--bd);font-size:13px">
         <span>${t.type === 'in' ? 'Masuk' : t.type === 'out' ? 'Keluar' : 'Koreksi'} ${num(t.qty)} ${esc(s.unit || '')}${t.note ? ' · ' + esc(t.note) : ''}</span>
         <span class="muted small">${(t.at || '').slice(0, 16).replace('T', ' ')} → ${num(t.balanceAfter)}</span>
       </div>`).join('') : empty('📦', 'Belum ada transaksi'),
+      footer: `<button class="btn ghost" data-x>Tutup</button>`,
     });
+    m.el.querySelector('[data-x]').onclick = m.close;
   });
 }

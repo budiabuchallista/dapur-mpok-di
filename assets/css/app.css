@@ -51,6 +51,21 @@ a{color:var(--green-600)}
 .grid.c2{grid-template-columns:repeat(2,1fr)}.grid.c3{grid-template-columns:repeat(3,1fr)}.grid.c4{grid-template-columns:repeat(4,1fr)}
 @media(max-width:900px){.grid.c3,.grid.c4{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:560px){.grid.c2,.grid.c3,.grid.c4{grid-template-columns:1fr}}
+/* Grup pesanan (perantara/tanggal) — bisa dilipat */
+.grp{padding:0;overflow:hidden}
+.grp>summary.grp-hd{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 16px;font-size:15px}
+.grp>summary.grp-hd::-webkit-details-marker{display:none}
+.grp>summary.grp-hd::after{content:'▾';color:var(--mut);transition:transform .2s;font-size:13px}
+.grp:not([open])>summary.grp-hd::after{transform:rotate(-90deg)}
+.grp>.grp-bd{border-top:1px solid var(--bd);padding:10px 14px 14px}
+.grp-sub{border:1px solid var(--bd);border-radius:12px;margin-bottom:10px;background:var(--card)}
+.grp-sub>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 14px;font-size:14px}
+.grp-sub>summary::-webkit-details-marker{display:none}
+.grp-sub>summary::after{content:'▾';color:var(--mut);font-size:12px}
+.grp-sub:not([open])>summary::after{transform:rotate(-90deg)}
+.grp-sub>.tbl-wrap{border-top:1px solid var(--bd)}
+@media print{.grp>.grp-bd,.grp-sub>.tbl-wrap{display:block!important}.grp>summary::after,.grp-sub>summary::after{display:none}}
+
 /* Grup paket: desktop grid 2 kolom, mobile gulir horizontal per grup */
 .pkg-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
 @media(max-width:560px){
@@ -79,6 +94,10 @@ h3.sec{font-size:14px;margin:16px 0 8px}
 .btn.lg{padding:13px 22px;font-size:15px}
 .btn.block{width:100%}
 .btn:disabled{opacity:.55;cursor:not-allowed}
+.btn.on{background:var(--green-700);color:#fff;border-color:var(--green-700)}
+button.badge{font:inherit;border:0;cursor:pointer}
+button.badge:hover{filter:brightness(.93)}
+.badge-btn{border:0}
 .icon-btn.sm{width:32px;height:32px;font-size:14px;border-radius:8px}
 
 /* Forms */

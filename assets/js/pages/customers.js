@@ -122,5 +122,7 @@ async function showHistory(id) {
       { label: 'Bayar', render: o => badge(PAY_STATUS, o.paymentStatus) },
       { label: 'Kerja', render: o => badge(WORK_STATUS, o.workStatus) },
     ], ords.sort((a, b) => (a.dueDate < b.dueDate ? 1 : -1)), { emptyText: 'Belum ada pesanan' }) : empty('🧾', 'Belum ada riwayat pesanan')}`,
+    footer: `<button class="btn ghost" data-x>Tutup</button>`,
   });
+  m.el.querySelector('[data-x]').onclick = m.close;
 }

@@ -37,6 +37,9 @@ async function renderList(el) {
     name: (a, b) => party(a).localeCompare(party(b), 'id'),
   }[LF.sort] || ((a, b) => 0);
   orders.sort(sorter);
+  // default: sembunyikan pesanan selesai/dibatalkan — bisa dilihat lewat filter status kerja
+  const visible = LF.work ? orders : orders.filter(o => !['selesai', 'dibatalkan'].includes(o.workStatus));
+  const hiddenDone = orders.length - visible.length;
 
   el.innerHTML = `
   <div class="row between mb">
@@ -58,30 +61,63 @@ async function renderList(el) {
     </select>
     <button class="btn ghost sm" id="f-reset">Reset</button>
   </div>
+  ${hiddenDone ? `<p class="muted small mb" style="margin-top:-6px">${hiddenDone} pesanan selesai/dibatalkan disembunyikan — pilih status kerja untuk melihatnya.</p>` : ''}
   <div id="order-list"></div>`;
 
   const listEl = el.querySelector('#order-list');
-  if (!orders.length) { listEl.innerHTML = empty('🧾', 'Tidak ada pesanan sesuai filter'); }
+  if (!visible.length) { listEl.innerHTML = empty('🧾', 'Tidak ada pesanan sesuai filter'); }
   else {
-    listEl.innerHTML = table([
-      { label: 'Pelanggan / Perantara', render: o => `<b>${esc(party(o))}</b>${o.note ? `<br><span class="muted small">${esc(o.note)}</span>` : ''}` },
-      { label: 'Item', render: o => `<span class="muted small">${o._itemCount || ''}</span>` },
-      { label: 'Order', render: o => fdShort(o.orderDate) },
-      { label: 'Deadline', render: o => fdShort(o.dueDate) },
-      { label: 'Total', num: true, render: o => rp(o.total) },
-      { label: 'Bayar', render: o => badge(PAY_STATUS, o.paymentStatus) },
-      { label: 'Kerja', render: o => badge(WORK_STATUS, o.workStatus) },
-      { label: 'Antar', render: o => badge(DELIV_STATUS, o.deliveryStatus) },
-    ], orders.map(o => ({ ...o, _itemCount: '' })), {});
-    // isi jumlah item per baris
+    // kelompokkan: perantara -> tanggal deadline (bisa dilipat)
+    const brkOf = o => o.legacyBrokerName || brkName(o.brokerId) || o.legacyCustomerName || custName(o.customerId) || 'Lainnya';
+    const byBrk = {};
+    visible.forEach(o => { const k = brkOf(o); (byBrk[k] = byBrk[k] || []).push(o); });
     const allItems = await db.all('orderItems');
     const cnt = {};
     allItems.forEach(i => cnt[i.orderId] = (cnt[i.orderId] || 0) + i.qty);
-    listEl.querySelectorAll('tbody tr').forEach((tr, i) => {
-      const o = orders[i];
-      const td = tr.children[1];
-      td.innerHTML = `<span class="muted small">${cnt[o.id] || 0} porsi</span>`;
-      tr.onclick = () => openDetail(o.id);
+
+    const badgeBtn = (map, key, act, oid) => {
+      const m = map[key] || { label: key || '-', cls: 'b-cancel' };
+      return `<button class="badge ${m.cls} badge-btn" data-act="${act}" data-oid="${oid}" title="Ubah status">${esc(m.label)}</button>`;
+    };
+    const rowHtml = o => `<tr data-oid="${o.id}" style="cursor:pointer">
+      <td><b>${esc(party(o))}</b>${o.note ? `<br><span class="muted small">${esc(o.note)}</span>` : ''}</td>
+      <td class="num">${cnt[o.id] || 0} porsi</td>
+      <td>${fdShort(o.orderDate)}</td>
+      <td class="num"><b>${rp(o.total)}</b></td>
+      <td>${badgeBtn(PAY_STATUS, o.paymentStatus, 'pay', o.id)}</td>
+      <td>${badgeBtn(WORK_STATUS, o.workStatus, 'work', o.id)}</td>
+      <td>${badgeBtn(DELIV_STATUS, o.deliveryStatus, 'deliv', o.id)}</td>
+    </tr>`;
+
+    const brkKeys = Object.keys(byBrk).sort((a, b) => {
+      if (a === 'Lainnya') return 1; if (b === 'Lainnya') return -1;
+      return a.localeCompare(b, 'id');
+    });
+    listEl.innerHTML = brkKeys.map(bk => {
+      const ords = byBrk[bk];
+      const brkTotal = ords.reduce((s, o) => s + o.total, 0);
+      const byDate = {};
+      ords.forEach(o => { const d = o.dueDate || '-'; (byDate[d] = byDate[d] || []).push(o); });
+      const dates = Object.keys(byDate).sort();
+      return `<details class="grp card" open>
+        <summary class="grp-hd"><b>${esc(bk)}</b><span class="muted small">${ords.length} pesanan · ${rp(brkTotal)}</span></summary>
+        <div class="grp-bd">
+        ${dates.map(d => {
+          const dOrds = byDate[d];
+          const dTotal = dOrds.reduce((s, o) => s + o.total, 0);
+          return `<details class="grp-sub" ${dates.length === 1 ? 'open' : ''}>
+            <summary><b>${d === '-' ? 'Tanpa tanggal' : fd(d)}</b><span class="muted small">${dOrds.length} pesanan · ${rp(dTotal)}</span></summary>
+            <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Pelanggan</th><th class="num">Item</th><th>Order</th><th class="num">Total</th><th>Bayar</th><th>Kerja</th><th>Antar</th></tr></thead>
+            <tbody>${dOrds.map(rowHtml).join('')}</tbody></table></div>
+          </details>`;
+        }).join('')}
+        </div>
+      </details>`;
+    }).join('');
+    listEl.querySelectorAll('tr[data-oid]').forEach(tr => tr.onclick = () => openDetail(tr.dataset.oid));
+    listEl.querySelectorAll('.badge-btn').forEach(b => b.onclick = e => {
+      e.stopPropagation();
+      openStatusPicker(b.dataset.act, b.dataset.oid);
     });
   }
 
@@ -100,6 +136,30 @@ async function renderList(el) {
   const bind = (id, key, ev = 'change') => el.querySelector(id)[ev === 'input' ? 'oninput' : 'onchange'] = e => { LF[key] = e.target.value; if (ev === 'input') { clearTimeout(bind._t); bind._t = setTimeout(rerenderKeepFocus, 350); } else renderList(el); };
   bind('#f-q', 'q', 'input'); bind('#f-due', 'due'); bind('#f-work', 'work'); bind('#f-pay', 'pay'); bind('#f-cust', 'cust'); bind('#f-brk', 'brk'); bind('#f-sort', 'sort');
   el.querySelector('#f-reset').onclick = () => { LF = { q: '', due: '', work: '', pay: '', cust: '', brk: '', sort: 'due' }; renderList(el); };
+}
+
+// Popup cepat ubah status langsung dari list (tanpa buka detail)
+async function openStatusPicker(act, oid) {
+  if (act === 'pay') return openDetail(oid); // pembayaran butuh detail (jumlah/tipe)
+  const o = await repo.orders.get(oid);
+  if (!o) return;
+  const isWork = act === 'work';
+  const map = isWork ? WORK_STATUS : DELIV_STATUS;
+  const field = isWork ? 'workStatus' : 'deliveryStatus';
+  const cur = o[field];
+  const m = openModal({
+    title: isWork ? 'Ubah Status Kerja' : 'Ubah Status Antar',
+    body: `<div style="display:flex;flex-direction:column;gap:8px">${Object.entries(map).map(([k, v]) =>
+      `<button class="btn ${k === cur ? 'on' : 'ghost'}" data-s="${k}" style="justify-content:flex-start">${v.label}</button>`).join('')}</div>`,
+    footer: `<button class="btn ghost" data-x>Tutup</button>`,
+  });
+  m.el.querySelector('[data-x]').onclick = m.close;
+  m.el.querySelectorAll('[data-s]').forEach(b => b.onclick = async () => {
+    await repo.orders.update(oid, { [field]: b.dataset.s });
+    changed(); toast('Status diperbarui', 'ok');
+    m.close();
+    if (view === 'list') renderList(document.getElementById('view'));
+  });
 }
 
 // ============ FORM ============
@@ -393,20 +453,24 @@ async function openDetail(id) {
       <select id="pay-method" style="width:auto"><option value="${o.paymentMethod || 'cash'}">${(o.paymentMethod || 'cash') === 'transfer' ? 'Transfer' : 'Cash'}</option><option value="${(o.paymentMethod || 'cash') === 'transfer' ? 'cash' : 'transfer'}">${(o.paymentMethod || 'cash') === 'transfer' ? 'Cash' : 'Transfer'}</option></select>
       <button class="btn sm gold" id="pay-add">＋ Catat</button>
     </div>` : ''}
-    <h3 class="sec">Ubah Status</h3>
-    <div class="row">
-      <select id="st-work" style="width:auto">${Object.entries(WORK_STATUS).map(([k, v]) => `<option value="${k}" ${o.workStatus === k ? 'selected' : ''}>${v.label}</option>`).join('')}</select>
-      <select id="st-deliv" style="width:auto">${Object.entries(DELIV_STATUS).map(([k, v]) => `<option value="${k}" ${o.deliveryStatus === k ? 'selected' : ''}>${v.label}</option>`).join('')}</select>
-      <button class="btn sm sec" id="st-save">Simpan status</button>
+    <h3 class="sec">Status Kerja</h3>
+    <div class="row" style="flex-wrap:wrap;gap:8px" id="st-work-grp">
+      ${Object.entries(WORK_STATUS).map(([k, v]) => `<button class="btn sm ${o.workStatus === k ? 'on' : 'ghost'}" data-w="${k}">${v.label}</button>`).join('')}
+    </div>
+    <h3 class="sec">Status Antar</h3>
+    <div class="row" style="flex-wrap:wrap;gap:8px" id="st-deliv-grp">
+      ${Object.entries(DELIV_STATUS).map(([k, v]) => `<button class="btn sm ${o.deliveryStatus === k ? 'on' : 'ghost'}" data-d="${k}">${v.label}</button>`).join('')}
     </div>
     ${logs.length ? `<h3 class="sec">Riwayat Perubahan</h3>${logs.map(l => `<div class="muted small" style="padding:4px 0">${(l.at || '').slice(0, 16).replace('T', ' ')} — ${esc(l.action)} ${esc(l.detail || '')}</div>`).join('')}` : ''}
     `,
     footer: `
+      <button class="btn ghost" data-act="close">Tutup</button>
       <button class="btn ghost" data-act="dup">Duplikat</button>
       <button class="btn sec" data-act="edit">Edit Pesanan</button>
       <button class="btn danger" data-act="del">Hapus</button>`,
   });
 
+  m.el.querySelector('[data-act="close"]').onclick = m.close;
   m.el.querySelector('[data-act="edit"]').onclick = async () => { m.close(); openForm(id); };
   m.el.querySelector('[data-act="dup"]').onclick = async () => {
     await repo.orders.duplicate(id); changed(); toast('Pesanan diduplikasi ✅', 'ok'); m.close(); renderList(document.getElementById('view'));
@@ -416,13 +480,21 @@ async function openDetail(id) {
       await repo.orders.remove(id); changed(); toast('Pesanan dihapus', 'ok'); m.close(); renderList(document.getElementById('view'));
     }
   };
-  m.el.querySelector('#st-save').onclick = async () => {
-    await repo.orders.update(id, {
-      workStatus: m.el.querySelector('#st-work').value,
-      deliveryStatus: m.el.querySelector('#st-deliv').value,
-    });
-    changed(); toast('Status diperbarui', 'ok'); m.close(); renderList(document.getElementById('view'));
+  // status sebagai tombol — klik langsung simpan
+  const setStatus = async patch => {
+    await repo.orders.update(id, patch);
+    changed(); toast('Status diperbarui', 'ok');
+    if (view === 'list') renderList(document.getElementById('view'));
+    m.close(); openDetail(id);
   };
+  m.el.querySelectorAll('[data-w]').forEach(b => b.onclick = () => {
+    if (b.classList.contains('on')) return;
+    setStatus({ workStatus: b.dataset.w });
+  });
+  m.el.querySelectorAll('[data-d]').forEach(b => b.onclick = () => {
+    if (b.classList.contains('on')) return;
+    setStatus({ deliveryStatus: b.dataset.d });
+  });
   const payAdd = m.el.querySelector('#pay-add');
   if (payAdd) payAdd.onclick = async () => {
     const amt = +m.el.querySelector('#pay-amt').value || 0;
