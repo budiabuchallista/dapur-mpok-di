@@ -119,9 +119,7 @@ export async function render(el) {
   el.querySelector('#btn-mig-remote').onclick = async () => {
     toast('Mengambil data dari Spreadsheet…');
     try {
-      const d = await (await fetch(await sync.gasUrl())).json();
-      if (!d || d.error) throw new Error(d?.message || 'Respons tidak valid');
-      const snap = d.version === 2 ? d : await sync.legacyToV2(d);
+      const { snap } = await sync.fetchRemoteSnapshot(await sync.gasUrl());
       const c = migrate.previewCounts(snap);
       showMigPreview(el, snap, c, 'Google Spreadsheet');
     } catch (e) { toast('Gagal: ' + e.message, 'err'); }

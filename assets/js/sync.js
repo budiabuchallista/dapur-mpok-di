@@ -1,4 +1,4 @@
-// sync.js — adapter sinkronisasi Google Apps Script (local-first, antrean, retry)
+// sync.js — adapter sinkronisasi Google Apps Script / Spreadsheet (local-first, antrean, retry)
 import * as db from './db.js';
 import { state, setSync, setSetting, getSetting, emit } from './state.js';
 import { nowIso, hhmm } from './util.js';
@@ -227,12 +227,46 @@ async function importLegacyOwned(snap) {
   emit('dataChanged');
 }
 
-// Deteksi format remote: 'v2' | 'legacy' | null
+// Deteksi format remote: 'v2' | 'flat' | 'legacy' | null
+function isFlatSnapshot(d) {
+  // format flat: {foods:[...], packages:[...], ...} tanpa wrapper version/data.
+  // Harus pakai kunci khas v2 — 'orders' saja tidak cukup karena format legacy juga punya orders.
+  return d && typeof d === 'object' && !d.version && !d.data &&
+    (Array.isArray(d.packages) || Array.isArray(d.packageItems) || Array.isArray(d.orderItems) ||
+     Array.isArray(d.payments) || Array.isArray(d.productionTasks) || Array.isArray(d.inventory));
+}
+function flatStamp(d) {
+  const s = JSON.stringify(d);
+  let h = 0;
+  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+  return 'flat_' + h.toString(36);
+}
 async function detectRemoteFormat(url) {
   const d = await httpGetJson(url);
   if (d && d.version === 2 && d.data) return 'v2';
+  if (isFlatSnapshot(d)) return 'flat';
   if (d && (Array.isArray(d.pk) || Array.isArray(d.orders))) return 'legacy';
   return null;
+}
+
+// Ambil remote lalu normalkan ke snapshot v2.
+// Return { snap, fmt, stamp } — fmt: 'v2' | 'flat' | 'legacy'
+export async function fetchRemoteSnapshot(url) {
+  const d = await httpGetJson(url);
+  if (d && d.version === 2 && d.data) {
+    return { snap: d, fmt: 'v2', stamp: d.exportedAt || '' };
+  }
+  if (isFlatSnapshot(d)) {
+    return {
+      snap: { version: 2, app: 'dapur-mpok-di', exportedAt: '', data: d },
+      fmt: 'flat', stamp: flatStamp(d),
+    };
+  }
+  if (d && (Array.isArray(d.pk) || Array.isArray(d.orders))) {
+    const snap = await legacyToV2(d);
+    return { snap, fmt: 'legacy', stamp: '' };
+  }
+  throw new Error('Format data remote tidak dikenal');
 }
 
 // ---------- HTTP ----------
@@ -264,126 +298,34 @@ async function httpPostJson(url, payload) {
   } finally { clearTimeout(t); }
 }
 
-// ---------- Firebase Realtime Database (REST, tanpa SDK) ----------
-// Konfigurasi default project Firebase (apiKey memang dirancang publik untuk web app)
-export const FB_DEFAULTS = {
-  apiKey: 'AIzaSyC2kWGKdByegCuoUoH6fzuHQYhd5S_kR0Y',
-  dbUrl: 'https://dapurmd-4f4a4-default-rtdb.asia-southeast1.firebasedatabase.app',
-};
-export async function fbConfig() {
-  return {
-    apiKey: (await getSetting('fbApiKey', '')) || FB_DEFAULTS.apiKey,
-    dbUrl: ((await getSetting('fbDbUrl', '')) || FB_DEFAULTS.dbUrl).replace(/\/+$/, ''),
-  };
-}
-export async function syncProvider() {
-  const explicit = await getSetting('syncProvider', 'auto');
-  if (explicit === 'firebase' || explicit === 'gas') return explicit;
-  const cfg = await fbConfig();
-  return cfg.dbUrl ? 'firebase' : 'gas';
-}
-
-let fbToken = null; // {idToken, refreshToken, expiresAt}
-async function fbAuth(cfg) {
-  if (!cfg.apiKey) return '';
-  const saved = await getSetting('fbAuth', null);
-  fbToken = saved && saved.refreshToken ? saved : fbToken;
-  const fresh = fbToken && fbToken.expiresAt > Date.now() + 60000;
-  if (fresh) return fbToken.idToken;
-  try {
-    // anonymous sign-in
-    const r = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=${cfg.apiKey}`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ returnSecureToken: true }),
-    });
-    const d = await r.json();
-    if (!d.idToken) throw new Error(d.error?.message || 'gagal auth');
-    fbToken = { idToken: d.idToken, refreshToken: d.refreshToken, expiresAt: Date.now() + 3600e3 };
-    await setSetting('fbAuth', fbToken);
-    return fbToken.idToken;
-  } catch (e) {
-    // anonymous provider nonaktif / offline -> coba tanpa auth
-    return '';
-  }
-}
-async function fbRefresh(cfg) {
-  if (!fbToken?.refreshToken) return false;
-  try {
-    const r = await fetch(`https://securetoken.googleapis.com/v1/token?key=${cfg.apiKey}`, {
-      method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: `grant_type=refresh_token&refresh_token=${encodeURIComponent(fbToken.refreshToken)}`,
-    });
-    const d = await r.json();
-    if (!d.id_token) return false;
-    fbToken = { idToken: d.id_token, refreshToken: d.refresh_token || fbToken.refreshToken, expiresAt: Date.now() + 3600e3 };
-    await setSetting('fbAuth', fbToken);
-    return true;
-  } catch (_) { return false; }
-}
-async function fbRequest(cfg, method, path, body) {
-  let token = await fbAuth(cfg);
-  const url = (p, t) => `${cfg.dbUrl}${p}.json${t ? '?auth=' + encodeURIComponent(t) : ''}`;
-  const opts = b => ({ method, headers: { 'Content-Type': 'application/json' }, body: b === undefined ? undefined : JSON.stringify(b) });
-  let r = await fetch(url(path, token), opts(body));
-  if (r.status === 401 && token) { // token kedaluwarsa -> refresh sekali
-    if (await fbRefresh(cfg)) { token = fbToken.idToken; r = await fetch(url(path, token), opts(body)); }
-  }
-  if (!r.ok) {
-    const t = await r.text().catch(() => '');
-    throw new Error('HTTP ' + r.status + (t ? ' — ' + t.slice(0, 120) : ''));
-  }
-  const text = await r.text();
-  return text ? JSON.parse(text) : null;
-}
-const FB_PATH = '/dmdi';
-async function fbPush() {
-  const cfg = await fbConfig();
-  if (!cfg.dbUrl) throw new Error('URL Firebase belum diatur');
-  const snap = await exportSnapshot();
-  await fbRequest(cfg, 'PUT', FB_PATH, snap);
-}
-async function fbPull() {
-  const cfg = await fbConfig();
-  if (!cfg.dbUrl) throw new Error('URL Firebase belum diatur');
-  const d = await fbRequest(cfg, 'GET', FB_PATH);
-  if (!d || !d.data) throw new Error('Data Firebase kosong/belum ada');
-  return d;
-}
-
 // ---------- Pull ----------
 export async function pullRemote({ force = false } = {}) {
   if (pulling) return false;
-  const provider = await syncProvider();
-  const url = provider === 'firebase' ? (await fbConfig()).dbUrl : await gasUrl();
-  if (!url) { setSync({ status: 'off', message: provider === 'firebase' ? 'URL Firebase belum diatur' : 'URL Spreadsheet belum diatur' }); return false; }
+  const url = await gasUrl();
+  if (!url) { setSync({ status: 'off', message: 'URL Spreadsheet belum diatur' }); return false; }
   if (navigator.onLine === false) { setSync({ status: 'err', message: 'Tidak ada internet' }); return false; }
   if (!force && state.sync.pending) { setSync({ status: 'busy', message: 'Ada perubahan lokal belum terkirim' }); return false; }
   pulling = true;
   setSync({ status: 'busy', message: 'Mengambil data…' });
   try {
-    if (provider === 'firebase') {
-      const snap = await fbPull();
-      await importSnapshotV2(snap);
-      await setSetting('lastSyncAt', nowIso());
-      setSync({ status: 'ok', message: 'Tersinkron ' + hhmm(), pending: false });
-      return true;
+    const lastStamp = await getSetting('lastRemoteStamp', '');
+    const { snap, fmt, stamp } = await fetchRemoteSnapshot(url);
+    if (fmt === 'legacy') {
+      await setSetting('syncFormat', 'legacy');
+      setSync({ status: 'busy', message: 'Mengonversi data lama…' });
+      await importLegacyOwned(snap);
     } else {
-      const d = await httpGetJson(url);
-      if (d && d.version === 2 && d.data) {
-        await setSetting('syncFormat', 'v2');
-        await importSnapshotV2(d);
-      } else if (d && (Array.isArray(d.pk) || Array.isArray(d.orders))) {
-        // format lama -> konversi
-        const snap = await legacyToV2(d);
-        await setSetting('syncFormat', 'legacy');
-        setSync({ status: 'busy', message: 'Mengonversi data lama…' });
-        await importLegacyOwned(snap);
-      } else throw new Error('Format data remote tidak dikenal');
-      await setSetting('lastSyncAt', nowIso());
-      await setSetting('gasUrl', url);
-      setSync({ status: 'ok', message: 'Tersinkron ' + hhmm(), pending: false });
-      return true;
+      await setSetting('syncFormat', fmt);
+      // Lewati impor bila remote tidak berubah — menghindari rerender UI tiap polling.
+      if (!(stamp && stamp === lastStamp)) {
+        await importSnapshotV2(snap);
+        if (stamp) await setSetting('lastRemoteStamp', stamp);
+      }
     }
+    await setSetting('lastSyncAt', nowIso());
+    await setSetting('gasUrl', url);
+    setSync({ status: 'ok', message: 'Tersinkron ' + hhmm(), pending: false });
+    return true;
   } catch (e) {
     setSync({ status: 'err', message: 'Gagal menarik: ' + (e.message || 'periksa koneksi') });
     return false;
@@ -402,32 +344,30 @@ export function schedulePush() {
 }
 export async function pushNow() {
   const task = pushChain.catch(() => false).then(async () => {
-    const provider = await syncProvider();
-    const url = provider === 'firebase' ? (await fbConfig()).dbUrl : await gasUrl();
-    const label = provider === 'firebase' ? 'Firebase' : 'Spreadsheet';
-    if (!url) { setSync({ status: 'off', message: provider === 'firebase' ? 'URL Firebase belum diatur' : 'URL Spreadsheet belum diatur' }); return false; }
+    const url = await gasUrl();
+    if (!url) { setSync({ status: 'off', message: 'URL Spreadsheet belum diatur' }); return false; }
     if (navigator.onLine === false) { setSync({ status: 'err', message: 'Offline — menunggu koneksi' }); return false; }
     if (pushing) return false;
     pushing = true;
-    setSync({ status: 'busy', message: 'Menyimpan ke ' + label + '…' });
+    setSync({ status: 'busy', message: 'Menyimpan ke Spreadsheet…' });
     try {
-      if (provider === 'firebase') {
-        await fbPush();
+      // tentukan format sinkronisasi: pakai setting, atau deteksi dari remote
+      let fmt = await getSetting('syncFormat', null);
+      if (!fmt) {
+        try { fmt = await detectRemoteFormat(url); } catch (_) { fmt = null; }
+        fmt = fmt || 'legacy'; // default kompatibel dengan script lama
+        await setSetting('syncFormat', fmt);
+      }
+      if (fmt === 'legacy') {
+        const legacy = await buildLegacyPayload();
+        await httpPostJson(url, { data: legacy });
       } else {
-        // tentukan format sinkronisasi: pakai setting, atau deteksi dari remote
-        let fmt = await getSetting('syncFormat', null);
-        if (!fmt) {
-          try { fmt = await detectRemoteFormat(url); } catch (_) { fmt = null; }
-          fmt = fmt || 'legacy'; // default kompatibel dengan script lama
-          await setSetting('syncFormat', fmt);
-        }
-        if (fmt === 'v2') {
-          const snap = await exportSnapshot();
-          await httpPostJson(url, { data: snap.data, meta: { version: 2, exportedAt: snap.exportedAt } });
-        } else {
-          const legacy = await buildLegacyPayload();
-          await httpPostJson(url, { data: legacy });
-        }
+        // 'v2' & 'flat' sama-sama envelope {data, meta}; script flat umumnya membaca payload.data
+        const snap = await exportSnapshot();
+        await httpPostJson(url, { data: snap.data, meta: { version: 2, exportedAt: snap.exportedAt } });
+        // format flat tidak punya exportedAt — stamp diisi saat pull berikutnya (hash isi)
+        if (fmt === 'v2') await setSetting('lastRemoteStamp', snap.exportedAt);
+        else await setSetting('lastRemoteStamp', '');
       }
       state.sync.pending = false;
       await setSetting('lastSyncAt', nowIso());
@@ -444,43 +384,13 @@ export async function pushNow() {
 
 // ---------- loop ----------
 export async function ping() {
-  const provider = await syncProvider();
-  const url = provider === 'firebase' ? (await fbConfig()).dbUrl : await gasUrl();
-  if (!url) return setSync({ status: 'off', message: 'URL sinkronisasi belum diatur' });
+  const url = await gasUrl();
+  if (!url) return setSync({ status: 'off', message: 'URL Spreadsheet belum diatur' });
   if (navigator.onLine === false) return setSync({ status: 'err', message: 'Tidak ada internet' });
   try {
-    if (provider === 'firebase') {
-      const cfg = await fbConfig();
-      const token = await fbAuth(cfg);
-      const probe = await fetch(`${cfg.dbUrl}${FB_PATH}.json?shallow=true${token ? '&auth=' + encodeURIComponent(token) : ''}`, { cache: 'no-store' });
-      if (!probe.ok) throw new Error('HTTP ' + probe.status);
-    } else {
-      await fetch(url, { method: 'HEAD', cache: 'no-store' });
-    }
+    await fetch(url, { method: 'HEAD', cache: 'no-store' });
   } catch (_) { }
   setSync(state.sync.pending ? { status: 'busy', message: 'Ada perubahan belum tersinkron' } : { status: 'ok', message: 'Terhubung' });
-}
-
-// Tes koneksi read-only ke provider aktif — return {ok, msg}
-export async function testConnection() {
-  const provider = await syncProvider();
-  const url = provider === 'firebase' ? (await fbConfig()).dbUrl : await gasUrl();
-  if (!url) return { ok: false, msg: provider === 'firebase' ? 'URL Firebase belum diisi' : 'URL Spreadsheet belum diatur' };
-  if (navigator.onLine === false) return { ok: false, msg: 'Tidak ada internet' };
-  try {
-    if (provider === 'firebase') {
-      const cfg = await fbConfig();
-      const token = await fbAuth(cfg);
-      const r = await fetch(`${cfg.dbUrl}${FB_PATH}.json?shallow=true${token ? '&auth=' + encodeURIComponent(token) : ''}`, { cache: 'no-store' });
-      if (r.status === 401 || r.status === 403) return { ok: false, msg: 'Tersambung tapi ditolak — periksa Rules database (Anonymous/auth).' };
-      if (!r.ok) return { ok: false, msg: 'HTTP ' + r.status };
-      return { ok: true, msg: 'Firebase terhubung (' + provider + ')' };
-    }
-    const r = await fetch(url, { method: 'HEAD', cache: 'no-store' });
-    return r.ok ? { ok: true, msg: 'Spreadsheet merespons' } : { ok: false, msg: 'HTTP ' + r.status };
-  } catch (e) {
-    return { ok: false, msg: 'Gagal terhubung: ' + (e.message || 'periksa URL/koneksi') };
-  }
 }
 
 export function startSyncLoop() {

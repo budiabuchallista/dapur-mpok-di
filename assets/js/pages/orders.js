@@ -11,12 +11,13 @@ let view = 'list'; // list | form
 let F = null;       // state form
 let LF = { q: '', due: '', work: '', pay: '', cust: '', brk: '', sort: 'due' };
 let detailId = null;
+let calMonth = '';  // 'YYYY-MM' bulan yang sedang ditampilkan kalender
 
 const changed = () => { sync.markDirty(); };
 
 // ============ LIST ============
 async function renderList(el) {
-  const [orders, customers, brokers] = await Promise.all([
+  const [orders, customers, brokers, allRaw] = await Promise.all([
     repo.orders.list({
       q: LF.q || undefined,
       due: LF.due || undefined,
@@ -25,7 +26,7 @@ async function renderList(el) {
       customerId: LF.cust || undefined,
       brokerId: LF.brk || undefined,
     }),
-    repo.customers.list(), repo.brokers.list(),
+    repo.customers.list(), repo.brokers.list(), db.all('orders'),
   ]);
   const custName = id => (customers.find(c => c.id === id) || {}).name || '';
   const brkName = id => (brokers.find(b => b.id === id) || {}).name || '';
@@ -40,6 +41,23 @@ async function renderList(el) {
   // default: sembunyikan pesanan selesai/dibatalkan — bisa dilihat lewat filter status kerja
   const visible = LF.work ? orders : orders.filter(o => !['selesai', 'dibatalkan'].includes(o.workStatus));
   const hiddenDone = orders.length - visible.length;
+
+  // kalender: status per dueDate (semua pesanan non-batal, lampau & mendatang)
+  // merah = semua belum diproses | kuning = ada yang belum selesai | hijau = semua selesai dikerjakan
+  const calByDate = {};
+  allRaw.forEach(o => {
+    if (o.dueDate && !o.deletedAt && o.workStatus !== 'dibatalkan') {
+      (calByDate[o.dueDate] = calByDate[o.dueDate] || []).push(o);
+    }
+  });
+  const calCounts = {};
+  Object.entries(calByDate).forEach(([d, os]) => {
+    let st = 'yellow';
+    if (os.every(o => o.workStatus === 'menunggu')) st = 'red';
+    else if (os.every(o => o.workStatus === 'selesai')) st = 'green';
+    calCounts[d] = { n: os.length, st };
+  });
+  if (!calMonth) calMonth = (LF.due || today()).slice(0, 7);
 
   el.innerHTML = `
   <div class="row between mb">
@@ -61,6 +79,7 @@ async function renderList(el) {
     </select>
     <button class="btn ghost sm" id="f-reset">Reset</button>
   </div>
+  ${calendarHtml(calCounts)}
   ${hiddenDone ? `<p class="muted small mb" style="margin-top:-6px">${hiddenDone} pesanan selesai/dibatalkan disembunyikan — pilih status kerja untuk melihatnya.</p>` : ''}
   <div id="order-list"></div>`;
 
@@ -136,6 +155,52 @@ async function renderList(el) {
   const bind = (id, key, ev = 'change') => el.querySelector(id)[ev === 'input' ? 'oninput' : 'onchange'] = e => { LF[key] = e.target.value; if (ev === 'input') { clearTimeout(bind._t); bind._t = setTimeout(rerenderKeepFocus, 350); } else renderList(el); };
   bind('#f-q', 'q', 'input'); bind('#f-due', 'due'); bind('#f-work', 'work'); bind('#f-pay', 'pay'); bind('#f-cust', 'cust'); bind('#f-brk', 'brk'); bind('#f-sort', 'sort');
   el.querySelector('#f-reset').onclick = () => { LF = { q: '', due: '', work: '', pay: '', cust: '', brk: '', sort: 'due' }; renderList(el); };
+
+  // kalender
+  el.querySelector('#cal-prev').onclick = () => { calMonth = shiftMonth(calMonth, -1); renderList(el); };
+  el.querySelector('#cal-next').onclick = () => { calMonth = shiftMonth(calMonth, 1); renderList(el); };
+  el.querySelector('.cal').onclick = e => {
+    const b = e.target.closest('.cal-d'); if (!b) return;
+    const d = b.dataset.cal;
+    LF.due = (LF.due === d) ? '' : d; // klik tanggal terpilih lagi = hapus filter
+    renderList(el);
+  };
+}
+
+// Kalender bulan dengan penanda tanggal yang punya pesanan
+function calendarHtml(counts) {
+  const [y, m] = calMonth.split('-').map(Number);
+  const dim = new Date(y, m, 0).getDate();
+  const startDow = (new Date(y, m - 1, 1).getDay() + 6) % 7; // Senin = 0
+  const t = today();
+  const mm = String(m).padStart(2, '0');
+  let cells = '';
+  for (let i = 0; i < startDow; i++) cells += '<span></span>';
+  for (let d = 1; d <= dim; d++) {
+    const ds = `${y}-${mm}-${String(d).padStart(2, '0')}`;
+    const s = counts[ds];
+    const n = s ? s.n : 0;
+    const stLbl = { red: 'belum diproses', yellow: 'ada yang belum selesai', green: 'semua selesai' }[s ? s.st : ''] || 'Tidak ada pesanan';
+    cells += `<button type="button" class="cal-d${s ? ' st-' + s.st : ''}${ds === LF.due ? ' sel' : ''}${ds === t ? ' today' : ''}" data-cal="${ds}" title="${n ? n + ' pesanan — ' + stLbl : 'Tidak ada pesanan'}"><i>${d}</i>${n ? `<b>${n > 99 ? '99+' : n}</b><u class="cal-bar"></u>` : ''}</button>`;
+  }
+  const title = new Date(y, m - 1, 1).toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
+  return `<div class="card cal-card">
+    <div class="row between cal-hd">
+      <button type="button" class="icon-btn sm" id="cal-prev" title="Bulan sebelumnya">‹</button>
+      <b style="text-transform:capitalize">${title}</b>
+      <button type="button" class="icon-btn sm" id="cal-next" title="Bulan berikutnya">›</button>
+    </div>
+    <div class="cal">
+      ${['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'].map(w => `<span class="cal-wd">${w}</span>`).join('')}
+      ${cells}
+    </div>
+  </div>`;
+}
+
+function shiftMonth(mm, delta) {
+  const [y, m] = mm.split('-').map(Number);
+  const d = new Date(y, m - 1 + delta, 1);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
 }
 
 // Popup cepat ubah status langsung dari list (tanpa buka detail)
@@ -175,6 +240,8 @@ async function openForm(orderId = null) {
     dueDate: editing?.dueDate || tmr(),
     customerId: editing?.customerId || '',
     brokerId: editing?.brokerId || '',
+    customerName: editing?.customer?.name || editing?.legacyCustomerName || '',
+    brokerName: editing?.broker?.name || editing?.legacyBrokerName || '',
     legacyCustomerName: editing?.legacyCustomerName || '',
     legacyBrokerName: editing?.legacyBrokerName || '',
     note: editing?.note || '',
@@ -237,21 +304,15 @@ function renderForm(el, ctx) {
         <div class="field"><label>Tanggal Ambil/Antar</label><input type="date" name="dueDate" value="${F.dueDate}" required></div>
       </div>
       <div class="frow">
-        <div class="field"><label>Pelanggan</label>
-          <select name="customerId"><option value="">— Langsung / tanpa pelanggan —</option>${customers.map(c => `<option value="${c.id}" ${F.customerId === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>
-          ${F.legacyCustomerName && !F.customerId ? `<div class="hint">Data lama: ${esc(F.legacyCustomerName)}</div>` : ''}
-        </div>
         <div class="field"><label>Perantara</label>
-          <select name="brokerId"><option value="">— Tidak ada —</option>${brokers.map(b => `<option value="${b.id}" ${F.brokerId === b.id ? 'selected' : ''}>${esc(b.name)}</option>`).join('')}</select>
+          <input type="text" name="brokerName" data-suggest="broker" value="${esc(F.brokerName || '')}" placeholder="Ketik nama perantara" autocomplete="off">
+          <div class="suggest" data-sg="broker" hidden></div>
           ${F.legacyBrokerName && !F.brokerId ? `<div class="hint">Data lama: ${esc(F.legacyBrokerName)}</div>` : ''}
         </div>
-      </div>
-      <div class="frow">
-        <div class="field"><label>Metode Pembayaran</label>
-          <select name="paymentMethod"><option value="cash" ${F.paymentMethod === 'cash' ? 'selected' : ''}>Cash</option><option value="transfer" ${F.paymentMethod === 'transfer' ? 'selected' : ''}>Transfer</option></select>
-        </div>
-        <div class="field"><label>Status Pengiriman</label>
-          <select name="deliveryStatus">${Object.entries(DELIV_STATUS).map(([k, v]) => `<option value="${k}" ${F.deliveryStatus === k ? 'selected' : ''}>${v.label}</option>`).join('')}</select>
+        <div class="field"><label>Pelanggan</label>
+          <input type="text" name="customerName" data-suggest="customer" value="${esc(F.customerName || '')}" placeholder="Ketik nama pelanggan" autocomplete="off">
+          <div class="suggest" data-sg="customer" hidden></div>
+          ${F.legacyCustomerName && !F.customerId ? `<div class="hint">Data lama: ${esc(F.legacyCustomerName)}</div>` : ''}
         </div>
       </div>
       <div class="field"><label>Catatan</label><input type="text" name="note" value="${esc(F.note)}" placeholder="contoh: Ayamnya paha bawah"></div>
@@ -259,25 +320,25 @@ function renderForm(el, ctx) {
     </form>
   </div>
 
-  <h2 class="sec">Pilih Paket</h2>
-  <div id="pkg-groups"></div>
-  <div id="pkg-custom"></div>
-
-  <div class="card mt">
-    <div class="row between">
-      <span class="muted">Subtotal</span><b id="f-sub">${rp(subtotal())}</b>
+  <div class="sticky-total">
+    <div class="sticky-inner">
+    <div class="card" style="padding:10px 14px">
+      <div class="row between">
+        <span class="muted small">Subtotal <b id="f-sub" style="color:var(--tx)">${rp(subtotal())}</b></span>
+        <span class="muted small">Diskon <b id="f-disc" style="color:var(--tx)">- ${rp(F.discount || 0)}</b></span>
+        <span>Total <b id="f-total" style="font-size:18px;color:var(--green-700)">${rp(total())}</b></span>
+      </div>
     </div>
-    <div class="row between mt">
-      <span class="muted">Diskon</span><b id="f-disc">- ${rp(F.discount || 0)}</b>
+    <div class="row mt">
+      <button class="btn ghost" id="f-back">← Kembali</button>
+      <button class="btn lg" id="f-save" style="flex:1">${editing ? 'Simpan Perubahan' : 'Simpan Pesanan'}</button>
     </div>
-    <div class="row between mt" style="border-top:1px solid var(--bd);padding-top:10px">
-      <b>Total</b><b id="f-total" style="font-size:20px;color:var(--green-700)">${rp(total())}</b>
     </div>
   </div>
-  <div class="row mt">
-    <button class="btn ghost" id="f-back">← Kembali</button>
-    <button class="btn lg" id="f-save" style="flex:1">${editing ? 'Simpan Perubahan' : 'Simpan Pesanan'}</button>
-  </div>`;
+
+  <h2 class="sec">Pilih Paket</h2>
+  <div id="pkg-groups"></div>
+  <div id="pkg-custom"></div>`;
 
   function subtotal() {
     return pkgs.reduce((s, p) => s + (F.qty[p.id] || 0) * p.price, 0);
@@ -298,13 +359,14 @@ function renderForm(el, ctx) {
       <summary style="cursor:pointer;font-weight:700;color:var(--green-700)">${esc(g)} <span class="muted small" id="cnt-${esc(g)}"></span></summary>
       <div class="grid c2 mt">
         ${groups[g].map(p => `
-        <div class="card" style="padding:12px;border-left:5px solid ${esc(p.color || '#1f8a5b')}">
+        <div class="card pkg-card${F.qty[p.id] ? ' sel' : ''}" data-pkg="${p.id}" style="--pc:${esc(p.color || '#1f8a5b')};padding:12px;border-left:5px solid ${esc(p.color || '#1f8a5b')};cursor:pointer">
           <div class="row between"><b>${esc(p.name)}</b><b style="color:var(--green-700)">${rp(p.price)}</b></div>
           <div class="muted small mt" style="min-height:32px">${p.items.map(i => esc(i.food?.name || '')).filter(Boolean).join(', ') || 'Tanpa rincian'}</div>
           <div class="row mt" style="gap:8px">
             <button type="button" class="btn ghost sm" data-dec="${p.id}">−</button>
             <input type="number" min="0" step="1" inputmode="numeric" value="${F.qty[p.id] || 0}" data-qty="${p.id}" style="width:70px;text-align:center;padding:6px">
             <button type="button" class="btn ghost sm" data-inc="${p.id}">＋</button>
+            <button type="button" class="btn ghost sm pkg-clear" data-clear="${p.id}" ${F.qty[p.id] ? '' : 'hidden'} title="Hapus paket ini dari pesanan">✕</button>
           </div>
         </div>`).join('')}
       </div>
@@ -319,20 +381,43 @@ function renderForm(el, ctx) {
     });
   }
 
+  function syncPkgCard(id) {
+    const card = gg.querySelector(`.pkg-card[data-pkg="${CSS.escape(id)}"]`);
+    if (!card) return;
+    const q = F.qty[id] || 0;
+    const inp = card.querySelector('[data-qty]');
+    if (inp && +inp.value !== q) inp.value = q;
+    card.classList.toggle('sel', q > 0);
+    const clr = card.querySelector('[data-clear]');
+    if (clr) clr.hidden = q <= 0;
+  }
+
   gg.addEventListener('click', e => {
-    const b = e.target.closest('[data-inc],[data-dec]');
-    if (!b) return;
-    const id = b.dataset.inc || b.dataset.dec;
-    const d = b.dataset.inc ? 1 : -1;
-    F.qty[id] = Math.max(0, (F.qty[id] || 0) + d);
-    gg.querySelector(`[data-qty="${id}"]`).value = F.qty[id];
-    refreshTotals(); refreshGroupCounts();
+    const b = e.target.closest('[data-inc],[data-dec],[data-clear]');
+    if (b) {
+      const id = b.dataset.inc || b.dataset.dec || b.dataset.clear;
+      if (b.hasAttribute('data-clear')) F.qty[id] = 0;
+      else {
+        const d = b.dataset.inc ? 1 : -1;
+        F.qty[id] = Math.max(0, (F.qty[id] || 0) + d);
+      }
+      syncPkgCard(id); refreshTotals(); refreshGroupCounts();
+      return;
+    }
+    // klik kartu paket = tambah 1 porsi (input & tombol tidak ikut)
+    const card = e.target.closest('.pkg-card');
+    if (card && !e.target.closest('input,button,a,select,textarea,label')) {
+      const id = card.dataset.pkg;
+      F.qty[id] = (F.qty[id] || 0) + 1;
+      syncPkgCard(id); refreshTotals(); refreshGroupCounts();
+    }
   });
   gg.addEventListener('input', e => {
     const inp = e.target.closest('[data-qty]');
     if (!inp) return;
-    F.qty[inp.dataset.qty] = Math.max(0, Math.floor(+inp.value || 0));
-    refreshTotals(); refreshGroupCounts();
+    const id = inp.dataset.qty;
+    F.qty[id] = Math.max(0, Math.floor(+inp.value || 0));
+    syncPkgCard(id); refreshTotals(); refreshGroupCounts();
   });
 
   // kustomisasi isi per paket terpilih
@@ -369,6 +454,10 @@ function renderForm(el, ctx) {
   renderCustom();
   refreshGroupCounts();
 
+  // saran nama perantara/pelanggan + hapus nama dari daftar
+  bindSuggest(el, 'broker', brokers, customers);
+  bindSuggest(el, 'customer', customers, brokers);
+
   el.querySelector('#f-back').onclick = () => { view = 'list'; renderList(el); };
   el.querySelector('#f-save').onclick = async () => {
     const fd2 = formData(el.querySelector('#of'));
@@ -384,12 +473,17 @@ function renderForm(el, ctx) {
       return { packageId: p.id, qty: F.qty[p.id], components, componentsOverride: isOverride };
     });
     if (!items.length) return toast('Pilih minimal satu paket', 'err');
+    // resolve nama perantara/pelanggan: cocokkan ke master, kalau tidak ada simpan sebagai nama legacy
+    const brkName = (fd2.brokerName || '').trim();
+    const custName = (fd2.customerName || '').trim();
+    const findByName = (arr, n) => n ? arr.find(x => (x.name || '').trim().toLowerCase() === n.toLowerCase()) : null;
+    const brkMatch = findByName(brokers, brkName);
+    const custMatch = findByName(customers, custName);
     const payload = {
       orderDate: fd2.orderDate, dueDate: fd2.dueDate,
-      customerId: fd2.customerId || null, brokerId: fd2.brokerId || null,
+      customerId: custMatch?.id || null, brokerId: brkMatch?.id || null,
+      legacyCustomerName: custName, legacyBrokerName: brkName,
       note: fd2.note || '', discount: Math.max(0, +fd2.discount || 0),
-      paymentMethod: fd2.paymentMethod, deliveryStatus: fd2.deliveryStatus,
-      legacyCustomerName: F.legacyCustomerName, legacyBrokerName: F.legacyBrokerName,
       items,
     };
     try {
@@ -401,6 +495,46 @@ function renderForm(el, ctx) {
     } catch (e) { toast(e.message || 'Gagal menyimpan', 'err'); }
   };
   refreshTotals();
+}
+
+// Saran nama (perantara/pelanggan) — dropdown custom dengan tombol hapus per nama
+function bindSuggest(el, kind, items) {
+  const input = el.querySelector(`input[data-suggest="${kind}"]`);
+  const box = el.querySelector(`.suggest[data-sg="${kind}"]`);
+  if (!input || !box) return;
+  const label = kind === 'broker' ? 'perantara' : 'pelanggan';
+  const store = kind === 'broker' ? repo.brokers : repo.customers;
+
+  const render = () => {
+    const q = input.value.trim().toLowerCase();
+    const list = items.filter(x => !q || (x.name || '').toLowerCase().includes(q));
+    box.innerHTML = list.length
+      ? list.map(x => `<div class="sg-item" data-v="${esc(x.name)}" data-id="${x.id}"><span>${esc(x.name)}</span><button type="button" class="sg-del" title="Hapus dari daftar">✕</button></div>`).join('')
+      : '<div class="sg-empty">Tidak ada nama</div>';
+    box.hidden = false;
+  };
+  input.addEventListener('input', render);
+  input.addEventListener('focus', render);
+  document.addEventListener('click', e => {
+    if (e.target !== input && !box.contains(e.target)) box.hidden = true;
+  });
+  box.addEventListener('click', async e => {
+    const del = e.target.closest('.sg-del');
+    if (del) {
+      e.preventDefault(); e.stopPropagation();
+      const item = del.closest('.sg-item');
+      const name = item.dataset.v;
+      if (await confirm(`Hapus "${name}" dari daftar ${label}? Nama tetap tersimpan di pesanan lama.`, { okText: 'Hapus', danger: true })) {
+        await store.remove(item.dataset.id);
+        const i = items.findIndex(x => x.id === item.dataset.id);
+        if (i >= 0) items.splice(i, 1);
+        changed(); render(); toast('Dihapus dari daftar ✅', 'ok');
+      }
+      return;
+    }
+    const it = e.target.closest('.sg-item');
+    if (it) { input.value = it.dataset.v; box.hidden = true; input.focus(); }
+  });
 }
 
 // ============ DETAIL ============
@@ -422,8 +556,8 @@ async function openDetail(id) {
       <span class="muted small">v${o.version || 1}</span>
     </div>
     <div class="grid c2 mb">
-      <div><div class="muted small">Pelanggan</div><b>${esc(custName || '-')}</b></div>
       <div><div class="muted small">Perantara</div><b>${esc(brkName || '-')}</b></div>
+      <div><div class="muted small">Pelanggan</div><b>${esc(custName || '-')}</b></div>
       <div><div class="muted small">Tanggal Order</div>${fd(o.orderDate)}</div>
       <div><div class="muted small">Deadline</div>${fd(o.dueDate)}</div>
       <div><div class="muted small">Metode Bayar</div>${o.paymentMethod === 'transfer' ? 'Transfer' : 'Cash'}</div>
@@ -447,11 +581,10 @@ async function openDetail(id) {
         <span>${p.type === 'dp' ? 'DP' : p.type === 'refund' ? 'Refund' : 'Pelunasan'} · ${p.method === 'transfer' ? 'Transfer' : 'Cash'} ${p.note ? '· ' + esc(p.note) : ''}<br><span class="muted small">${(p.paidAt || '').slice(0, 16).replace('T', ' ')}</span></span>
         <span class="row" style="gap:6px"><b class="${p.type === 'refund' ? '' : ''}">${p.type === 'refund' ? '−' : ''}${rp(p.amount)}</b><button class="icon-btn sm" data-delpay="${p.id}" title="Hapus">✕</button></span>
       </div>`).join('') : '<div class="muted small">Belum ada pembayaran tercatat</div>'}</div>
-    ${o.paymentStatus !== 'lunas' ? `<div class="row mt">
-      <input type="number" id="pay-amt" placeholder="Jumlah (Rp)" style="width:140px" min="0">
-      <select id="pay-type" style="width:auto"><option value="pelunasan">Pelunasan</option><option value="dp">DP</option></select>
-      <select id="pay-method" style="width:auto"><option value="${o.paymentMethod || 'cash'}">${(o.paymentMethod || 'cash') === 'transfer' ? 'Transfer' : 'Cash'}</option><option value="${(o.paymentMethod || 'cash') === 'transfer' ? 'cash' : 'transfer'}">${(o.paymentMethod || 'cash') === 'transfer' ? 'Cash' : 'Transfer'}</option></select>
-      <button class="btn sm gold" id="pay-add">＋ Catat</button>
+    ${o.paymentStatus !== 'lunas' ? `<div class="row mt" style="flex-wrap:wrap;align-items:center">
+      <span class="muted small">Sisa tagihan: <b>${rp(Math.max(0, o.total - o.paidAmount))}</b></span>
+      <button class="btn sm gold" data-paymethod="cash">✓ Lunasi Cash</button>
+      <button class="btn sm sec" data-paymethod="transfer">✓ Lunasi Transfer</button>
     </div>` : ''}
     <h3 class="sec">Status Kerja</h3>
     <div class="row" style="flex-wrap:wrap;gap:8px" id="st-work-grp">
@@ -495,16 +628,12 @@ async function openDetail(id) {
     if (b.classList.contains('on')) return;
     setStatus({ deliveryStatus: b.dataset.d });
   });
-  const payAdd = m.el.querySelector('#pay-add');
-  if (payAdd) payAdd.onclick = async () => {
-    const amt = +m.el.querySelector('#pay-amt').value || 0;
-    if (amt <= 0) return toast('Isi jumlah pembayaran', 'err');
-    await repo.orders.addPayment(id, {
-      amount: amt, type: m.el.querySelector('#pay-type').value,
-      method: m.el.querySelector('#pay-method').value,
-    });
+  m.el.querySelectorAll('[data-paymethod]').forEach(b => b.onclick = async () => {
+    const sisa = Math.max(0, o.total - o.paidAmount);
+    if (sisa <= 0) return toast('Tidak ada sisa tagihan', 'err');
+    await repo.orders.addPayment(id, { amount: sisa, type: 'pelunasan', method: b.dataset.paymethod });
     changed(); toast('Pembayaran dicatat ✅', 'ok'); m.close(); openDetail(id);
-  };
+  });
   m.el.querySelectorAll('[data-delpay]').forEach(b => b.onclick = async () => {
     if (await confirm('Hapus catatan pembayaran ini?', { danger: true })) {
       await repo.orders.removePayment(b.dataset.delpay); changed(); toast('Dihapus', 'ok'); m.close(); openDetail(id);
@@ -513,7 +642,12 @@ async function openDetail(id) {
 }
 
 // ============ ROUTER ============
-export async function render(el) {
+export async function render(el, params = {}) {
+  if (params.due !== undefined) {
+    view = 'list';
+    LF = { q: '', due: params.due || '', work: '', pay: '', cust: '', brk: '', sort: 'due' };
+    calMonth = (params.due || today()).slice(0, 7);
+  }
   if (view === 'form') return renderForm(el, await formCtx());
   return renderList(el);
 }

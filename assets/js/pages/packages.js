@@ -41,19 +41,21 @@ export async function render(el) {
 function packageCard(p, foods) {
   const active = p.active && !p.deletedAt;
   const comps = p.items.map(i => i.food?.name || '?').join(', ');
-  return `<div class="card" style="border-left:5px solid ${esc(p.color || '#1f8a5b')};${active ? '' : 'opacity:.55'}">
+  return `<div class="card pkg-tint" style="--pc:${esc(p.color || '#1f8a5b')};border-left:5px solid ${esc(p.color || '#1f8a5b')};${active ? '' : 'opacity:.55'}">
     <div class="row between">
       <b style="font-size:16px">${esc(p.name)}</b>
-      <span class="badge ${active ? 'b-active' : 'b-inactive'}">${active ? 'Aktif' : 'Nonaktif'}</span>
+      <b style="font-size:18px;color:var(--green-700)">${rp(p.price)}</b>
     </div>
     <div class="muted small" style="margin-top:2px">${esc(pkgGroupName(p))}${p.category ? '' : ' <i>(otomatis)</i>'}</div>
-    <div style="font-size:20px;font-weight:800;color:var(--green-700);margin:6px 0">${rp(p.price)}</div>
     ${p.description ? `<div class="muted small mb">${esc(p.description)}</div>` : ''}
     <div class="muted small" style="min-height:40px">${comps ? 'Isi: ' + esc(comps) : '<i>Belum ada komponen</i>'}</div>
-    <div class="row mt">
-      <button class="btn sm sec" data-edit="${p.id}">Edit</button>
-      <button class="btn sm ghost" data-dup="${p.id}">Duplikat</button>
-      ${active ? `<button class="btn sm ghost" data-off="${p.id}">Nonaktifkan</button>` : ''}
+    <div class="row between mt">
+      <div class="row">
+        <button class="btn sm sec" data-edit="${p.id}">Edit</button>
+        <button class="btn sm ghost" data-dup="${p.id}">Duplikat</button>
+        ${active ? `<button class="btn sm ghost" data-off="${p.id}">Nonaktifkan</button>` : ''}
+      </div>
+      <span class="badge ${active ? 'b-active' : 'b-inactive'}">${active ? 'Aktif' : 'Nonaktif'}</span>
     </div>
   </div>`;
 }

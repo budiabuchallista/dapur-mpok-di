@@ -33,14 +33,7 @@ Ketiganya proses berbeda dan dicatat terpisah.
 2. Deploy → Manage deployments → Edit → **New version** → Deploy (akses: **Siapa saja**).
 3. Salin URL Web App → tempel di **Pengaturan**.
 
-Data tersimpan lokal (IndexedDB) lebih dulu; sinkron berjalan otomatis dengan antrean & retry. Indikator status di sidebar: hijau = tersinkron, biru berkedip = menyimpan, merah = gagal, abu = offline/nonaktif.
-
-**Dua pilihan backend sinkronisasi** (atur di Pengaturan):
-
-1. **Firebase Realtime Database** (disarankan) — isi *Project API Key* dan *Database URL* dari console.firebase.google.com. Login otomatis (anonymous). Semua data tersinkron penuh antar perangkat.
-2. **Google Spreadsheet (Apps Script)** — cara lama, tetap didukung sebagai cadangan. Isi URL Web App saja.
-
-Jika keduanya diisi, Firebase dipakai. Data format spreadsheet lama tetap bisa dibaca untuk migrasi.
+Data tersimpan lokal (IndexedDB) lebih dulu; sinkronisasi memakai **Google Spreadsheet (Apps Script)** sebagai satu-satunya backend. Sinkron berjalan otomatis dengan antrean & retry. Indikator status di sidebar: hijau = tersinkron, biru berkedip = menyimpan, merah = gagal, abu = offline/nonaktif.
 
 > Batasan format lama: pembayaran DP parsial, rincian pembayaran, master pelanggan/perantara, dan stok tidak ikut tersinkron ke Spreadsheet (tetap tersimpan lokal per perangkat). Status kerja pesanan juga tidak ada di format lama.
 

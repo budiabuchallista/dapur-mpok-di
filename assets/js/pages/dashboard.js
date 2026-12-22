@@ -89,7 +89,7 @@ export async function render(el) {
 
   el.innerHTML = `
   <div class="stat mb">
-    <div class="sc"><small>Pesanan hari ini</small><b>${todayOrds.length}</b></div>
+    <div class="sc link" id="sc-today" title="Lihat pesanan hari ini" style="cursor:pointer"><small>Pesanan hari ini →</small><b>${todayOrds.length}</b></div>
     <div class="sc"><small>Pesanan mendatang</small><b>${upcoming.length}</b></div>
     <div class="sc gold"><small>Omzet hari ini</small><b>${rp(omzetToday)}</b></div>
     <div class="sc"><small>Pembayaran diterima hari ini</small><b>${rp(paidToday)}</b></div>
@@ -132,6 +132,8 @@ export async function render(el) {
     { label: 'Kerja', render: o => badge(WORK_STATUS, o.workStatus) },
     { label: 'Antar', render: o => badge(DELIV_STATUS, o.deliveryStatus) },
   ], recent, { emptyText: 'Belum ada pesanan', onRow: true })}`;
+
+  el.querySelector('#sc-today').onclick = () => window.APP.go('orders', { due: t });
 
   // gambar grafik setelah DOM masuk
   requestAnimationFrame(() => {

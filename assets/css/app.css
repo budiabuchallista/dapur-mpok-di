@@ -66,13 +66,8 @@ a{color:var(--green-600)}
 .grp-sub>.tbl-wrap{border-top:1px solid var(--bd)}
 @media print{.grp>.grp-bd,.grp-sub>.tbl-wrap{display:block!important}.grp>summary::after,.grp-sub>summary::after{display:none}}
 
-/* Grup paket: desktop grid 2 kolom, mobile gulir horizontal per grup */
-.pkg-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
-@media(max-width:560px){
-  .pkg-grid{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;padding-bottom:8px;scrollbar-width:none}
-  .pkg-grid::-webkit-scrollbar{display:none}
-  .pkg-grid>.card{flex:0 0 78%;scroll-snap-align:start;margin-top:0}
-}
+/* Grup paket: susun berbaris (satu kartu per baris) */
+.pkg-grid{display:flex;flex-direction:column;gap:10px}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .row.between{justify-content:space-between}
 .muted{color:var(--mut)}.small{font-size:12px}
@@ -141,6 +136,7 @@ table.tbl{width:100%;border-collapse:collapse;font-size:13.5px;min-width:560px}
 .stat .sc small{color:var(--mut);font-size:12px;display:block}
 .stat .sc b{font-size:22px;font-weight:800;display:block;margin-top:2px}
 .stat .sc.gold b{color:#a97b00}.stat .sc.red b{color:var(--red)}
+.stat .sc.link:hover{border-color:var(--green);box-shadow:0 2px 8px rgba(20,102,63,.15)}
 
 /* Toast */
 #toast-root{position:fixed;bottom:calc(20px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);z-index:100;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none}
@@ -200,3 +196,60 @@ table.tbl{width:100%;border-collapse:collapse;font-size:13.5px;min-width:560px}
   #page-title{font-size:16px}
 }
 @media(min-width:861px){#scrim{display:none!important}}
+
+/* ---------- Kalender pesanan ---------- */
+.cal-card{padding:12px 14px}
+.cal-hd{margin-bottom:8px}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.cal-wd{font-size:10px;color:var(--mut);font-weight:600;padding:2px 0}
+.cal-d{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:38px;border:1px solid transparent;border-radius:9px;background:none;font-size:13px;color:var(--tx);padding:2px 0}
+.cal-d i{font-style:normal;line-height:1.2}
+.cal-d b{position:absolute;bottom:2px;left:50%;transform:translateX(-50%);font-size:8px;font-weight:700;background:var(--green-600);color:#fff;border-radius:8px;min-width:13px;height:13px;line-height:13px;padding:0 3px}
+.cal-d:hover{border-color:var(--bd);background:var(--green-50)}
+.cal-d.today i{color:var(--green-700);font-weight:800}
+.cal-d.sel{border-color:var(--green-600);background:var(--green-50)}
+.cal-d.sel i{color:var(--green-700);font-weight:700}
+.cal-d .cal-bar{position:absolute;left:6px;right:6px;bottom:4px;height:3px;border-radius:3px}
+.cal-d.st-red{background:#fdecea}
+.cal-d.st-red .cal-bar{background:var(--red)}
+.cal-d.st-yellow{background:var(--gold-100)}
+.cal-d.st-yellow .cal-bar{background:var(--gold)}
+.cal-d.st-green{background:var(--green-50)}
+.cal-d.st-green .cal-bar{background:var(--green-600)}
+
+/* ---------- Saran nama (perantara/pelanggan) ---------- */
+.field{position:relative}
+.suggest{position:absolute;top:100%;left:0;right:0;z-index:60;background:var(--card);border:1px solid var(--bd);border-radius:10px;box-shadow:var(--sh);max-height:210px;overflow-y:auto;margin-top:4px}
+.sg-item{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;font-size:13.5px;cursor:pointer;border-bottom:1px solid var(--bd)}
+.sg-item:last-child{border-bottom:0}
+.sg-item:hover{background:var(--green-50)}
+.sg-del{border:0;background:none;color:var(--mut);font-size:13px;padding:2px 6px;border-radius:6px}
+.sg-del:hover{background:var(--red-100);color:var(--red)}
+.sg-empty{padding:10px 12px;font-size:12.5px;color:var(--mut)}
+
+/* ---------- Bar total & simpan (fixed bottom) ---------- */
+.sticky-total{position:fixed;left:var(--sidebar-w);right:0;bottom:0;z-index:30;background:var(--bg);border-top:1px solid var(--bd);box-shadow:0 -4px 14px rgba(0,0,0,.06);padding:10px 20px calc(10px + env(safe-area-inset-bottom,0px))}
+.sticky-inner{max-width:1280px;margin:0 auto}
+#view:has(.sticky-total){padding-bottom:130px}
+@media(max-width:860px){
+  .sticky-total{left:0;bottom:calc(60px + env(safe-area-inset-bottom,0px));padding:8px 12px}
+}
+
+/* ---------- Kartu paket (pilih paket) ---------- */
+.pkg-card{transition:border-color .15s,background .15s;background:color-mix(in srgb,var(--pc,#1f8a5b) 10%,#fff)}
+.pkg-card:hover{border-color:var(--green-500)}
+.pkg-card.sel{border-color:var(--pc,#1f8a5b)!important;background:color-mix(in srgb,var(--pc,#1f8a5b) 24%,#fff)}
+.pkg-clear{color:var(--red)}
+.pkg-clear:hover{background:var(--red-100)}
+.pkg-tint{background:color-mix(in srgb,var(--pc,#1f8a5b) 10%,#fff)}
+
+/* ---------- List pelanggan/perantara ---------- */
+.cl-grp{border-bottom:1px solid var(--bd)}
+.cl-grp:last-child{border-bottom:0}
+.cl-grp-hd{font-weight:700;font-size:13px;color:var(--green-700);padding:10px 0 4px;text-transform:capitalize;cursor:pointer;list-style:none;display:flex;align-items:center;gap:6px;user-select:none}
+.cl-grp-hd::before{content:'▸';font-size:11px;transition:transform .15s}
+.cl-grp[open]>.cl-grp-hd::before{transform:rotate(90deg)}
+.cl-row{display:flex;align-items:center;gap:12px;padding:8px 0;border-top:1px solid var(--bd);flex-wrap:wrap}
+.cl-main{flex:1;min-width:160px;display:flex;flex-direction:column;gap:1px}
+.cl-stat{text-align:right;white-space:nowrap}
+@media(max-width:560px){.cl-stat{display:none}}

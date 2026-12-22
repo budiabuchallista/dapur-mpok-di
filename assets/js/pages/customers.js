@@ -24,6 +24,14 @@ export async function render(el) {
     return { count: all.length, total: all.reduce((s, o) => s + (o.total || 0), 0), paid: all.reduce((s, o) => s + (o.paidAmount || 0), 0) };
   };
 
+  // kelompokkan berdasarkan kategori/grup
+  const clGroups = {};
+  active.forEach(c => {
+    const g = (c.group || '').trim() || 'Lainnya';
+    (clGroups[g] = clGroups[g] || []).push(c);
+  });
+  const gnames = Object.keys(clGroups).sort((a, b) => a === 'Lainnya' ? 1 : b === 'Lainnya' ? -1 : a.localeCompare(b, 'id'));
+
   el.innerHTML = `
   <div class="seg">
     <button class="${tab === 'customer' ? 'on' : ''}" data-t="customer">Pelanggan (${customers.length})</button>
@@ -33,32 +41,39 @@ export async function render(el) {
     <input type="search" id="f-q" placeholder="Cari nama / telepon…" style="max-width:280px">
     <button class="btn" id="btn-add">＋ ${tab === 'customer' ? 'Pelanggan' : 'Perantara'} Baru</button>
   </div>
-  <div class="grid c2" id="clist">
-    ${active.length ? active.map(c => {
-      const st = statsOf(c);
-      return `<div class="card">
-        <div class="row between"><b style="font-size:15px">${esc(c.name)}</b>
-          <span class="badge ${c.active === false || c.deletedAt ? 'b-inactive' : 'b-active'}">${c.active === false || c.deletedAt ? 'Nonaktif' : 'Aktif'}</span></div>
-        <div class="muted small mt">${esc(c.phone || 'Tanpa telepon')}${c.address ? ' · ' + esc(c.address) : ''}</div>
-        ${c.note ? `<div class="muted small">${esc(c.note)}</div>` : ''}
-        <div class="row between mt" style="border-top:1px solid var(--bd);padding-top:8px">
-          <span class="small muted">${st.count} pesanan</span>
-          <b>${rp(st.total)}</b>
-        </div>
-        <div class="row mt">
-          <button class="btn sm sec" data-view="${c.id}">Riwayat</button>
-          <button class="btn sm ghost" data-edit="${c.id}">Edit</button>
-          <button class="btn sm ghost" data-off="${c.id}">Nonaktif</button>
-        </div>
-      </div>`;
-    }).join('') : empty(tab === 'customer' ? '👤' : '🤝', `Belum ada ${tab === 'customer' ? 'pelanggan' : 'perantara'}`)}
+  <div class="card" id="clist" style="padding:4px 14px">
+    ${active.length ? gnames.map(g => `
+      <details class="cl-grp">
+        <summary class="cl-grp-hd">${esc(g)} <span class="muted small">${clGroups[g].length}</span></summary>
+        ${clGroups[g].map(c => {
+          const st = statsOf(c);
+          const off = c.active === false || c.deletedAt;
+          return `<div class="cl-row" ${off ? 'style="opacity:.55"' : ''}>
+            <div class="cl-main">
+              <b>${esc(c.name)}</b>
+              <span class="muted small">${esc(c.phone || '')}${c.phone && c.address ? ' · ' : ''}${esc(c.address || '')}${c.note ? ' — ' + esc(c.note) : ''}</span>
+            </div>
+            <div class="cl-stat muted small">${st.count} pesanan<br><b style="color:var(--tx)">${rp(st.total)}</b></div>
+            <div class="row" style="gap:4px">
+              <button class="btn sm ghost" data-view="${c.id}">Riwayat</button>
+              <button class="btn sm ghost" data-edit="${c.id}">Edit</button>
+              ${off ? '' : `<button class="btn sm ghost" data-off="${c.id}">Nonaktif</button>`}
+            </div>
+          </div>`;
+        }).join('')}
+      </details>`).join('') : empty(tab === 'customer' ? '👤' : '🤝', `Belum ada ${tab === 'customer' ? 'pelanggan' : 'perantara'}`)}
   </div>`;
 
   el.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { tab = b.dataset.t; render(el); });
   el.querySelector('#btn-add').onclick = () => editParty(null);
   el.querySelector('#f-q').oninput = e => {
     const q = e.target.value.toLowerCase();
-    el.querySelectorAll('#clist > .card').forEach(c => c.style.display = c.textContent.toLowerCase().includes(q) ? '' : 'none');
+    el.querySelectorAll('#clist .cl-row').forEach(c => c.style.display = c.textContent.toLowerCase().includes(q) ? '' : 'none');
+    el.querySelectorAll('#clist .cl-grp').forEach(g => {
+      const any = [...g.querySelectorAll('.cl-row')].some(r => r.style.display !== 'none');
+      g.style.display = any ? '' : 'none';
+      if (q) g.open = any; // saat mencari, buka grup yang punya hasil
+    });
   };
   el.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => editParty(active.find(c => c.id === b.dataset.edit)));
   el.querySelectorAll('[data-off]').forEach(b => b.onclick = async () => {
@@ -80,17 +95,23 @@ function editParty(rec) {
       <div class="field"><label>Nama</label><input type="text" name="name" required value="${esc(rec?.name || '')}"></div>
       <div class="frow">
         <div class="field"><label>${isCust ? 'No. WhatsApp' : 'No. Telepon'}</label><input type="tel" name="phone" value="${esc(rec?.phone || '')}"></div>
+        <div class="field"><label>Kategori / Grup</label><input type="text" name="group" list="dl-party-grp" value="${esc(rec?.group || '')}" placeholder="mis. Rumah, UM, Langganan"><datalist id="dl-party-grp"></datalist></div>
         ${isCust ? `<div class="field"><label>Alamat</label><input type="text" name="address" value="${esc(rec?.address || '')}"></div>` : ''}
       </div>
       <div class="field"><label>Catatan</label><input type="text" name="note" value="${esc(rec?.note || '')}"></div>
     </form>`,
     footer: `<button class="btn ghost" data-x>Batal</button><button class="btn" data-save>Simpan</button>`,
   });
+  // saran kategori yang sudah dipakai
+  repo[isCust ? 'customers' : 'brokers'].list().then(list => {
+    const dl = m.el.querySelector('#dl-party-grp');
+    if (dl) dl.innerHTML = [...new Set(list.map(x => (x.group || '').trim()).filter(Boolean))].map(g => `<option value="${esc(g)}">`).join('');
+  });
   m.el.querySelector('[data-x]').onclick = m.close;
   m.el.querySelector('[data-save]').onclick = async () => {
     const fd = formData(m.el.querySelector('#pf'));
     if (!fd.name?.trim()) return toast('Nama wajib diisi', 'err');
-    await store.save({ id: rec?.id, name: fd.name.trim(), phone: fd.phone || '', address: fd.address || '', note: fd.note || '' });
+    await store.save({ id: rec?.id, name: fd.name.trim(), phone: fd.phone || '', address: fd.address || '', note: fd.note || '', group: (fd.group || '').trim() });
     changed(); toast('Tersimpan ✅', 'ok'); m.close(); render(document.getElementById('view'));
   };
 }
