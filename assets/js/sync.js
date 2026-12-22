@@ -257,7 +257,14 @@ async function detectRemoteFormat(url) {
 export async function fetchRemoteSnapshot(url) {
   const d = await httpGetJson(url);
   if (d && d.version === 2 && d.data) {
-    return { snap: d, fmt: 'v2', stamp: d.exportedAt || '' };
+    // exportedAt harusnya timestamp ISO. Beberapa deployment Apps Script
+    // keliru membaca sel header ('exported_at') sehingga stamp konstan dan
+    // pullRemote menganggap remote tidak pernah berubah. Kalau bukan
+    // timestamp valid, fallback ke hash isi data.
+    const stamp = (d.exportedAt && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(d.exportedAt))
+      ? d.exportedAt
+      : flatStamp(d.data);
+    return { snap: d, fmt: 'v2', stamp };
   }
   if (isFlatSnapshot(d)) {
     return {

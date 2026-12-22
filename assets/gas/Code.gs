@@ -24,7 +24,7 @@ function doGet() {
     data[key] = readSheet(ss, SHEETS[key]);
   });
   const meta = ss.getSheetByName('_Meta');
-  const exportedAt = meta ? String(meta.getRange('B2').getValue() || '') : '';
+  const exportedAt = meta ? findExportedAt(meta) : '';
   return json({ version: 2, app: 'dapur-mpok-di', exportedAt: exportedAt, data: data });
 }
 
@@ -47,6 +47,29 @@ function doPost(e) {
   } catch (err) {
     return json({ error: true, message: String(err) });
   }
+}
+
+// Cari nilai timestamp di sheet _Meta: scan semua sel, ambil yang berbentuk ISO datetime.
+// Melindungi dari layout sel yang bergeser (mis. header 'exported_at' terbaca).
+function findExportedAt(meta) {
+  const lastRow = meta.getLastRow();
+  const lastCol = meta.getLastColumn();
+  if (!lastRow || !lastCol) return '';
+  const values = meta.getRange(1, 1, lastRow, lastCol).getValues();
+  let best = '';
+  for (let i = 0; i < values.length; i++) {
+    for (let j = 0; j < values[i].length; j++) {
+      const v = values[i][j];
+      if (v instanceof Date) {
+        const iso = v.toISOString();
+        if (iso > best) best = iso;
+      } else {
+        const s = String(v || '').trim();
+        if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(s) && s > best) best = s;
+      }
+    }
+  }
+  return best;
 }
 
 // ---------- baca sheet -> array of objects ----------
