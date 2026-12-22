@@ -17,10 +17,13 @@ let pushing = false;
 let pulling = false;
 let pushChain = Promise.resolve();
 
-export const DEF_URL = 'https://script.google.com/macros/s/AKfycbxhRa52DBYtmmb_X7C2gUnwGP8tt1KiVkFWwX2YOyAyXHu6xPa25F_TkwVnn3NPdZ5OLA/exec';
+export const DEF_URL = 'https://script.google.com/macros/s/AKfycbwVtxATWK4ifx08s8yhKf1sAxb1BU0e7-nrgEphsa2WYWwrtwHOFPsqW2rm_swlo9BI6g/exec';
+// URL deployment lama — otomatis dimigrasikan ke DEF_URL bila masih tersimpan di setting
+const OLD_DEF_URL = 'https://script.google.com/macros/s/AKfycbxhRa52DBYtmmb_X7C2gUnwGP8tt1KiVkFWwX2YOyAyXHu6xPa25F_TkwVnn3NPdZ5OLA/exec';
 
 export async function gasUrl() {
-  return (await getSetting('gasUrl', '')) || DEF_URL;
+  const u = await getSetting('gasUrl', '');
+  return (!u || u === OLD_DEF_URL) ? DEF_URL : u;
 }
 
 // ---------- snapshot ----------
@@ -323,7 +326,8 @@ export async function pullRemote({ force = false } = {}) {
       }
     }
     await setSetting('lastSyncAt', nowIso());
-    await setSetting('gasUrl', url);
+    // Jangan menimpa gasUrl di sini — settings ikut tersinkron dari remote,
+    // jadi URL bersama yang diatur admin tetap dipakai setelah pull.
     setSync({ status: 'ok', message: 'Tersinkron ' + hhmm(), pending: false });
     return true;
   } catch (e) {

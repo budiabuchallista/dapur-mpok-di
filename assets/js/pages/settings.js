@@ -18,12 +18,13 @@ export async function render(el) {
     <div class="field"><label>Alamat Web App (Apps Script)</label>
       <input type="url" id="gas-url" value="${esc(url)}" placeholder="https://script.google.com/macros/s/.../exec"></div>
     <div class="row">
-      <button class="btn" id="btn-pull">⬇ Ambil data</button>
+      <button class="btn" id="btn-geturl">🔗 Ambil link dari server</button>
+      <button class="btn sec" id="btn-pull">⬇ Ambil data</button>
       <button class="btn sec" id="btn-push">⬆ Kirim data</button>
       <button class="btn ghost" id="btn-test">Tes koneksi</button>
     </div>
     <p class="muted small mt" id="sync-msg">Terakhir sinkron: ${lastSync ? esc(lastSync.slice(0, 16).replace('T', ' ')) : 'belum pernah'}</p>
-    <p class="muted small">Data disimpan lokal di perangkat (IndexedDB) terlebih dahulu, lalu dikirim ke Google Spreadsheet. Saat offline, perubahan tetap aman dan terkirim otomatis saat koneksi kembali.</p>
+    <p class="muted small">Alamat Web App yang diisi di sini <b>ikut tersinkron</b> ke semua perangkat. Isi sekali di perangkat admin, lalu di client cukup tekan <b>Ambil link dari server</b> — tidak perlu menyalin link satu per satu. Data disimpan lokal di perangkat (IndexedDB) terlebih dahulu, lalu dikirim ke Google Spreadsheet. Saat offline, perubahan tetap aman dan terkirim otomatis saat koneksi kembali.</p>
     <details class="mt">
       <summary style="cursor:pointer;color:var(--green-700);font-weight:600">Cara menyambungkan / Perbarui script</summary>
       <ol class="muted small" style="padding-left:18px">
@@ -62,6 +63,18 @@ export async function render(el) {
     await setSetting('gasUrl', u);
     toast('URL disimpan — menyambung…');
     await sync.ping();
+    render(el);
+  };
+  el.querySelector('#btn-geturl').onclick = async () => {
+    toast('Mengambil link dari server…');
+    const ok = await sync.pullRemote({ force: true });
+    if (ok) {
+      const u = await sync.gasUrl();
+      el.querySelector('#gas-url').value = u;
+      toast('Link diambil ✅', 'ok');
+    } else {
+      toast('Gagal mengambil link — periksa koneksi', 'err');
+    }
     render(el);
   };
   el.querySelector('#btn-push').onclick = async () => {
