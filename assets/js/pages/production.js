@@ -63,12 +63,13 @@ export async function render(el) {
 
   <div class="card mt">
     <h3 class="sec" style="margin-top:0">Daftar Pesanan (${ords.length})</h3>
-    ${ords.length ? ords.map(o => `<div class="row between" style="padding:8px 0;border-bottom:1px solid var(--bd);font-size:13.5px">
+    ${ords.length ? ords.map(o => `<div class="row between" data-oid="${o.id}" title="Klik untuk buka detail & edit pesanan" style="padding:8px 0;border-bottom:1px solid var(--bd);font-size:13.5px;cursor:pointer">
       <span>${esc(party(o))} <span class="muted small">· ${qtyMap[o.id] || 0} porsi</span></span>
       <span>${workBadge(o.workStatus)} ${payBadge(o.paymentStatus)}</span>
     </div>`).join('') : '<div class="muted small">Tidak ada pesanan</div>'}
   </div>`;
 
+  el.querySelectorAll('[data-oid]').forEach(d => d.onclick = () => window.APP.go('orders', { order: d.dataset.oid }));
   el.querySelector('#p-date').onchange = e => { selDate = e.target.value; render(el); };
   el.querySelectorAll('[data-st]').forEach(b => b.onclick = async () => {
     await repo.production.setItemStatus(b.dataset.st, b.dataset.v);

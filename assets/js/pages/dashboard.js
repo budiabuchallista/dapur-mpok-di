@@ -90,11 +90,11 @@ export async function render(el) {
   el.innerHTML = `
   <div class="stat mb">
     <div class="sc link" id="sc-today" title="Lihat pesanan hari ini" style="cursor:pointer"><small>Pesanan hari ini →</small><b>${todayOrds.length}</b></div>
-    <div class="sc"><small>Pesanan mendatang</small><b>${upcoming.length}</b></div>
+    <div class="sc link" id="sc-upcoming" title="Lihat pesanan mendatang" style="cursor:pointer"><small>Pesanan mendatang →</small><b>${upcoming.length}</b></div>
     <div class="sc gold"><small>Omzet hari ini</small><b>${rp(omzetToday)}</b></div>
     <div class="sc"><small>Pembayaran diterima hari ini</small><b>${rp(paidToday)}</b></div>
-    <div class="sc red"><small>Total piutang</small><b>${rp(piutang)}</b></div>
-    <div class="sc"><small>Belum diantar (lewat deadline)</small><b>${notDelivered}</b></div>
+    <div class="sc red link" id="sc-piutang" title="Lihat pesanan piutang" style="cursor:pointer"><small>Total piutang →</small><b>${rp(piutang)}</b></div>
+    <div class="sc link" id="sc-nodeliv" title="Lihat pesanan belum diantar" style="cursor:pointer"><small>Belum diantar (lewat deadline) →</small><b>${notDelivered}</b></div>
     <div class="sc"><small>Belum selesai dikerjakan</small><b>${notWorked}</b></div>
     <div class="sc"><small>Porsi produksi hari ini</small><b>${portionsToday}</b></div>
   </div>
@@ -134,6 +134,9 @@ export async function render(el) {
   ], recent, { emptyText: 'Belum ada pesanan', onRow: true })}`;
 
   el.querySelector('#sc-today').onclick = () => window.APP.go('orders', { due: t });
+  el.querySelector('#sc-piutang').onclick = () => window.APP.go('orders', { pay: 'piutang' });
+  el.querySelector('#sc-upcoming').onclick = () => window.APP.go('orders', { quick: 'upcoming' });
+  el.querySelector('#sc-nodeliv').onclick = () => window.APP.go('orders', { quick: 'belum_diantar' });
 
   // gambar grafik setelah DOM masuk
   requestAnimationFrame(() => {

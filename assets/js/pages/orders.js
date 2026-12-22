@@ -9,7 +9,7 @@ export const sub = 'Kelola pesanan masuk & statusnya';
 
 let view = 'list'; // list | form
 let F = null;       // state form
-let LF = { q: '', due: '', work: '', pay: '', cust: '', brk: '', sort: 'due' };
+let LF = { q: '', due: '', work: '', pay: '', cust: '', brk: '', sort: 'due', quick: '' };
 let detailId = null;
 let calMonth = '';  // 'YYYY-MM' bulan yang sedang ditampilkan kalender
 
@@ -17,12 +17,13 @@ const changed = () => { sync.markDirty(); };
 
 // ============ LIST ============
 async function renderList(el) {
+  const piutangMode = LF.pay === 'piutang';
   const [orders, customers, brokers, allRaw] = await Promise.all([
     repo.orders.list({
       q: LF.q || undefined,
       due: LF.due || undefined,
       workStatus: LF.work || undefined,
-      paymentStatus: LF.pay || undefined,
+      paymentStatus: piutangMode ? undefined : (LF.pay || undefined),
       customerId: LF.cust || undefined,
       brokerId: LF.brk || undefined,
     }),
@@ -37,10 +38,21 @@ async function renderList(el) {
     total: (a, b) => b.total - a.total,
     name: (a, b) => party(a).localeCompare(party(b), 'id'),
   }[LF.sort] || ((a, b) => 0);
-  orders.sort(sorter);
-  // default: sembunyikan pesanan selesai/dibatalkan — bisa dilihat lewat filter status kerja
-  const visible = LF.work ? orders : orders.filter(o => !['selesai', 'dibatalkan'].includes(o.workStatus));
-  const hiddenDone = orders.length - visible.length;
+  // mode piutang: semua pesanan dengan sisa tagihan > 0 (bukan status bayar tersimpan)
+  // mode quick (dari dashboard): 'upcoming' = deadline masa depan, 'belum_diantar' = lewat deadline & belum diantar
+  const t = today();
+  let base = orders;
+  if (piutangMode) base = orders.filter(o => o.workStatus !== 'dibatalkan' && (o.total || 0) - (o.paidAmount || 0) > 0);
+  else if (LF.quick === 'upcoming') base = orders.filter(o => o.workStatus !== 'dibatalkan' && o.dueDate > t);
+  else if (LF.quick === 'belum_diantar') base = orders.filter(o => o.workStatus !== 'dibatalkan' && o.deliveryStatus === 'belum_diantar' && o.dueDate <= t);
+  base.sort(sorter);
+  // default: sembunyikan pesanan selesai/dibatalkan — bisa dilihat lewat filter status kerja.
+  // mode khusus (piutang/quick): pesanan selesai tetap ditampilkan — sering kasusnya
+  // piutang/pengantaran justru sudah lewat deadline; hanya yang dibatalkan disembunyikan.
+  const special = piutangMode || !!LF.quick;
+  const visible = LF.work || special ? base : base.filter(o => !['selesai', 'dibatalkan'].includes(o.workStatus));
+  const hiddenDone = base.length - visible.length;
+  const piutangSum = piutangMode ? base.reduce((s, o) => s + Math.max(0, (o.total || 0) - (o.paidAmount || 0)), 0) : 0;
 
   // kalender: status per dueDate (semua pesanan non-batal, lampau & mendatang)
   // merah = semua belum diproses | kuning = ada yang belum selesai | hijau = semua selesai dikerjakan
@@ -68,7 +80,7 @@ async function renderList(el) {
     <input type="search" id="f-q" placeholder="Cari nama…" value="${esc(LF.q)}" style="min-width:160px">
     <input type="date" id="f-due" value="${esc(LF.due)}" title="Filter deadline">
     <select id="f-work"><option value="">Semua status kerja</option>${Object.entries(WORK_STATUS).map(([k, v]) => `<option value="${k}" ${LF.work === k ? 'selected' : ''}>${v.label}</option>`).join('')}</select>
-    <select id="f-pay"><option value="">Semua status bayar</option>${Object.entries(PAY_STATUS).map(([k, v]) => `<option value="${k}" ${LF.pay === k ? 'selected' : ''}>${v.label}</option>`).join('')}</select>
+    <select id="f-pay"><option value="">Semua status bayar</option><option value="piutang" ${LF.pay === 'piutang' ? 'selected' : ''}>Piutang (belum lunas)</option>${Object.entries(PAY_STATUS).map(([k, v]) => `<option value="${k}" ${LF.pay === k ? 'selected' : ''}>${v.label}</option>`).join('')}</select>
     <select id="f-cust"><option value="">Semua pelanggan</option>${customers.map(c => `<option value="${c.id}" ${LF.cust === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>
     <select id="f-brk"><option value="">Semua perantara</option>${brokers.map(b => `<option value="${b.id}" ${LF.brk === b.id ? 'selected' : ''}>${esc(b.name)}</option>`).join('')}</select>
     <select id="f-sort" title="Urutkan">
@@ -80,7 +92,10 @@ async function renderList(el) {
     <button class="btn ghost sm" id="f-reset">Reset</button>
   </div>
   ${calendarHtml(calCounts)}
-  ${hiddenDone ? `<p class="muted small mb" style="margin-top:-6px">${hiddenDone} pesanan selesai/dibatalkan disembunyikan — pilih status kerja untuk melihatnya.</p>` : ''}
+  ${piutangMode ? `<p class="mb" style="margin-top:-6px"><span class="badge b-unpaid">Piutang</span> <b>${base.length} pesanan</b> · sisa tagihan <b>${rp(piutangSum)}</b></p>` : ''}
+  ${LF.quick === 'upcoming' ? `<p class="mb" style="margin-top:-6px"><span class="badge b-proc">Mendatang</span> <b>${base.length} pesanan</b> · deadline setelah hari ini</p>` : ''}
+  ${LF.quick === 'belum_diantar' ? `<p class="mb" style="margin-top:-6px"><span class="badge b-notdel">Belum diantar</span> <b>${base.length} pesanan</b> · lewat deadline dan belum diantar</p>` : ''}
+  ${hiddenDone ? `<p class="muted small mb" style="margin-top:-6px">${hiddenDone} pesanan ${piutangMode ? 'dibatalkan' : 'selesai/dibatalkan'} disembunyikan — pilih status kerja untuk melihatnya.</p>` : ''}
   <div id="order-list"></div>`;
 
   const listEl = el.querySelector('#order-list');
@@ -154,7 +169,7 @@ async function renderList(el) {
   };
   const bind = (id, key, ev = 'change') => el.querySelector(id)[ev === 'input' ? 'oninput' : 'onchange'] = e => { LF[key] = e.target.value; if (ev === 'input') { clearTimeout(bind._t); bind._t = setTimeout(rerenderKeepFocus, 350); } else renderList(el); };
   bind('#f-q', 'q', 'input'); bind('#f-due', 'due'); bind('#f-work', 'work'); bind('#f-pay', 'pay'); bind('#f-cust', 'cust'); bind('#f-brk', 'brk'); bind('#f-sort', 'sort');
-  el.querySelector('#f-reset').onclick = () => { LF = { q: '', due: '', work: '', pay: '', cust: '', brk: '', sort: 'due' }; renderList(el); };
+  el.querySelector('#f-reset').onclick = () => { LF = { q: '', due: '', work: '', pay: '', cust: '', brk: '', sort: 'due', quick: '' }; renderList(el); };
 
   // kalender
   el.querySelector('#cal-prev').onclick = () => { calMonth = shiftMonth(calMonth, -1); renderList(el); };
@@ -643,13 +658,22 @@ async function openDetail(id) {
 
 // ============ ROUTER ============
 export async function render(el, params = {}) {
-  if (params.due !== undefined) {
+  if (params.quick !== undefined) {
     view = 'list';
-    LF = { q: '', due: params.due || '', work: '', pay: '', cust: '', brk: '', sort: 'due' };
+    LF = { q: '', due: '', work: '', pay: '', cust: '', brk: '', sort: 'due', quick: params.quick || '' };
+  } else if (params.pay !== undefined) {
+    view = 'list';
+    LF = { q: '', due: '', work: '', pay: params.pay || '', cust: '', brk: '', sort: 'due', quick: '' };
+  } else if (params.due !== undefined) {
+    view = 'list';
+    LF = { q: '', due: params.due || '', work: '', pay: '', cust: '', brk: '', sort: 'due', quick: '' };
     calMonth = (params.due || today()).slice(0, 7);
   }
+  if (params.order) view = 'list'; // dibuka dari halaman lain — pastikan mode list
   if (view === 'form') return renderForm(el, await formCtx());
-  return renderList(el);
+  await renderList(el);
+  // dibuka dari halaman lain (mis. Produksi) — langsung tampilkan detail pesanan
+  if (params.order) openDetail(params.order);
 }
 async function formCtx() {
   const [pkgs, foods, customers, brokers] = await Promise.all([
