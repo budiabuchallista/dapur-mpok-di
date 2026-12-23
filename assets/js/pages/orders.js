@@ -45,12 +45,17 @@ async function renderList(el) {
   if (piutangMode) base = orders.filter(o => o.workStatus !== 'dibatalkan' && (o.total || 0) - (o.paidAmount || 0) > 0);
   else if (LF.quick === 'upcoming') base = orders.filter(o => o.workStatus !== 'dibatalkan' && o.dueDate > t);
   else if (LF.quick === 'belum_diantar') base = orders.filter(o => o.workStatus !== 'dibatalkan' && o.deliveryStatus === 'belum_diantar' && o.dueDate <= t);
+  else if (LF.quick === 'belum_dikerjakan') base = orders.filter(o => o.workStatus !== 'dibatalkan' && ['menunggu', 'diproses'].includes(o.workStatus) && o.dueDate <= tmr());
   base.sort(sorter);
   // default: sembunyikan pesanan selesai/dibatalkan — bisa dilihat lewat filter status kerja.
   // mode khusus (piutang/quick): pesanan selesai tetap ditampilkan — sering kasusnya
   // piutang/pengantaran justru sudah lewat deadline; hanya yang dibatalkan disembunyikan.
+  // filter tanggal (klik kalender): pesanan selesai tetap ditampilkan; hanya dibatalkan yang disembunyikan.
   const special = piutangMode || !!LF.quick;
-  const visible = LF.work || special ? base : base.filter(o => !['selesai', 'dibatalkan'].includes(o.workStatus));
+  const visible = LF.work ? base
+    : LF.due ? base.filter(o => o.workStatus !== 'dibatalkan')
+    : special ? base
+    : base.filter(o => !['selesai', 'dibatalkan'].includes(o.workStatus));
   const hiddenDone = base.length - visible.length;
   const piutangSum = piutangMode ? base.reduce((s, o) => s + Math.max(0, (o.total || 0) - (o.paidAmount || 0)), 0) : 0;
 
@@ -95,16 +100,23 @@ async function renderList(el) {
   ${piutangMode ? `<p class="mb" style="margin-top:-6px"><span class="badge b-unpaid">Piutang</span> <b>${base.length} pesanan</b> · sisa tagihan <b>${rp(piutangSum)}</b></p>` : ''}
   ${LF.quick === 'upcoming' ? `<p class="mb" style="margin-top:-6px"><span class="badge b-proc">Mendatang</span> <b>${base.length} pesanan</b> · deadline setelah hari ini</p>` : ''}
   ${LF.quick === 'belum_diantar' ? `<p class="mb" style="margin-top:-6px"><span class="badge b-notdel">Belum diantar</span> <b>${base.length} pesanan</b> · lewat deadline dan belum diantar</p>` : ''}
-  ${hiddenDone ? `<p class="muted small mb" style="margin-top:-6px">${hiddenDone} pesanan ${piutangMode ? 'dibatalkan' : 'selesai/dibatalkan'} disembunyikan — pilih status kerja untuk melihatnya.</p>` : ''}
+  ${LF.quick === 'belum_dikerjakan' ? `<p class="mb" style="margin-top:-6px"><span class="badge b-proc">Belum dikerjakan</span> <b>${base.length} pesanan</b> · deadline hari ini/besok dan belum selesai</p>` : ''}
+  ${hiddenDone ? `<p class="muted small mb" style="margin-top:-6px">${hiddenDone} pesanan ${piutangMode || LF.due ? 'dibatalkan' : 'selesai/dibatalkan'} disembunyikan — pilih status kerja untuk melihatnya.</p>` : ''}
   <div id="order-list"></div>`;
 
   const listEl = el.querySelector('#order-list');
   if (!visible.length) { listEl.innerHTML = empty('🧾', 'Tidak ada pesanan sesuai filter'); }
   else {
-    // kelompokkan: perantara -> tanggal deadline (bisa dilipat)
+    // kelompokkan: pesanan belum lunas -> tanggal deadline (level atas);
+    // pesanan lunas -> perantara -> tanggal deadline (bisa dilipat)
+    const unpaidOf = o => (o.total || 0) - (o.paidAmount || 0) > 0;
+    const unpaidOrds = visible.filter(unpaidOf);
+    const paidOrds = visible.filter(o => !unpaidOf(o));
     const brkOf = o => o.legacyBrokerName || brkName(o.brokerId) || o.legacyCustomerName || custName(o.customerId) || 'Lainnya';
     const byBrk = {};
-    visible.forEach(o => { const k = brkOf(o); (byBrk[k] = byBrk[k] || []).push(o); });
+    paidOrds.forEach(o => { const k = brkOf(o); (byBrk[k] = byBrk[k] || []).push(o); });
+    const byDateTop = {};
+    unpaidOrds.forEach(o => { const d = o.dueDate || '-'; (byDateTop[d] = byDateTop[d] || []).push(o); });
     const allItems = await db.all('orderItems');
     const cnt = {};
     allItems.forEach(i => cnt[i.orderId] = (cnt[i.orderId] || 0) + i.qty);
@@ -123,11 +135,25 @@ async function renderList(el) {
       <td>${badgeBtn(DELIV_STATUS, o.deliveryStatus, 'deliv', o.id)}</td>
     </tr>`;
 
+    const tblHtml = dOrds => `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Pelanggan</th><th class="num">Item</th><th>Order</th><th class="num">Total</th><th>Bayar</th><th>Kerja</th><th>Antar</th></tr></thead>
+      <tbody>${dOrds.map(rowHtml).join('')}</tbody></table></div>`;
+    const dateGroupHtml = (d, dOrds, sumOf, datesLen) => `<details class="grp-sub" ${datesLen === 1 ? 'open' : ''}>
+      <summary><b>${d === '-' ? 'Tanpa tanggal' : fd(d)}</b><span class="muted small">${dOrds.length} pesanan · ${rp(dOrds.reduce((s, o) => s + sumOf(o), 0))}</span></summary>
+      ${tblHtml(dOrds)}
+    </details>`;
     const brkKeys = Object.keys(byBrk).sort((a, b) => {
       if (a === 'Lainnya') return 1; if (b === 'Lainnya') return -1;
       return a.localeCompare(b, 'id');
     });
-    listEl.innerHTML = brkKeys.map(bk => {
+    const topDates = Object.keys(byDateTop).sort();
+    const unpaidHtml = topDates.map(d => {
+      const dOrds = byDateTop[d];
+      return `<details class="grp card" open>
+        <summary class="grp-hd"><b>${d === '-' ? 'Tanpa tanggal' : fd(d)}</b><span class="muted small">${dOrds.length} pesanan · sisa ${rp(dOrds.reduce((s, o) => s + Math.max(0, (o.total || 0) - (o.paidAmount || 0)), 0))}</span></summary>
+        <div class="grp-bd">${tblHtml(dOrds)}</div>
+      </details>`;
+    }).join('');
+    const paidHtml = brkKeys.map(bk => {
       const ords = byBrk[bk];
       const brkTotal = ords.reduce((s, o) => s + o.total, 0);
       const byDate = {};
@@ -136,18 +162,13 @@ async function renderList(el) {
       return `<details class="grp card" open>
         <summary class="grp-hd"><b>${esc(bk)}</b><span class="muted small">${ords.length} pesanan · ${rp(brkTotal)}</span></summary>
         <div class="grp-bd">
-        ${dates.map(d => {
-          const dOrds = byDate[d];
-          const dTotal = dOrds.reduce((s, o) => s + o.total, 0);
-          return `<details class="grp-sub" ${dates.length === 1 ? 'open' : ''}>
-            <summary><b>${d === '-' ? 'Tanpa tanggal' : fd(d)}</b><span class="muted small">${dOrds.length} pesanan · ${rp(dTotal)}</span></summary>
-            <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Pelanggan</th><th class="num">Item</th><th>Order</th><th class="num">Total</th><th>Bayar</th><th>Kerja</th><th>Antar</th></tr></thead>
-            <tbody>${dOrds.map(rowHtml).join('')}</tbody></table></div>
-          </details>`;
-        }).join('')}
+        ${dates.map(d => dateGroupHtml(d, byDate[d], o => o.total, dates.length)).join('')}
         </div>
       </details>`;
     }).join('');
+    listEl.innerHTML =
+      (unpaidHtml ? `<h2 class="sec">Belum Lunas</h2>${unpaidHtml}` : '') +
+      (paidHtml ? `${unpaidHtml ? '<h2 class="sec">Lunas</h2>' : ''}${paidHtml}` : '');
     listEl.querySelectorAll('tr[data-oid]').forEach(tr => tr.onclick = () => openDetail(tr.dataset.oid));
     listEl.querySelectorAll('.badge-btn').forEach(b => b.onclick = e => {
       e.stopPropagation();

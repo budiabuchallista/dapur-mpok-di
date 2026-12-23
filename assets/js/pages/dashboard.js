@@ -95,7 +95,7 @@ export async function render(el) {
     <div class="sc"><small>Pembayaran diterima hari ini</small><b>${rp(paidToday)}</b></div>
     <div class="sc red link" id="sc-piutang" title="Lihat pesanan piutang" style="cursor:pointer"><small>Total piutang →</small><b>${rp(piutang)}</b></div>
     <div class="sc link" id="sc-nodeliv" title="Lihat pesanan belum diantar" style="cursor:pointer"><small>Belum diantar (lewat deadline) →</small><b>${notDelivered}</b></div>
-    <div class="sc"><small>Belum selesai dikerjakan</small><b>${notWorked}</b></div>
+    <div class="sc link" id="sc-notworked" title="Lihat pesanan belum selesai dikerjakan" style="cursor:pointer"><small>Belum selesai dikerjakan →</small><b>${notWorked}</b></div>
     <div class="sc"><small>Porsi produksi hari ini</small><b>${portionsToday}</b></div>
   </div>
   <div class="grid c2 mb">
@@ -137,6 +137,7 @@ export async function render(el) {
   el.querySelector('#sc-piutang').onclick = () => window.APP.go('orders', { pay: 'piutang' });
   el.querySelector('#sc-upcoming').onclick = () => window.APP.go('orders', { quick: 'upcoming' });
   el.querySelector('#sc-nodeliv').onclick = () => window.APP.go('orders', { quick: 'belum_diantar' });
+  el.querySelector('#sc-notworked').onclick = () => window.APP.go('orders', { quick: 'belum_dikerjakan' });
 
   // gambar grafik setelah DOM masuk
   requestAnimationFrame(() => {

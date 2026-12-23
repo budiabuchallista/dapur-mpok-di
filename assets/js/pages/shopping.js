@@ -64,7 +64,7 @@ async function renderShop(el) {
       ${history.length ? history.slice(0, 100).map(h => `
         <div class="row between" style="padding:8px 0;border-bottom:1px solid var(--bd);font-size:13px">
           <div><b>${esc(h.name)}</b> <span class="muted small">${num(h.qty)} ${esc(h.unit || '')}${h.price ? ' × ' + rp(h.price) : ''} · ${fdShort((h.purchasedAt || '').slice(0, 10))}</span></div>
-          <div class="row" style="gap:8px"><b>${h.price ? rp(h.qty * h.price) : '-'}</b><button class="btn sm ghost" data-repeat="${h.id}">↻ Beli lagi</button></div>
+          <div class="row" style="gap:8px"><b>${h.price ? rp(h.qty * h.price) : '-'}</b><button class="btn sm ghost" data-repeat="${h.id}">↻ Beli lagi</button><button class="btn sm ghost" data-hdel="${h.id}" title="Hapus riwayat">✕</button></div>
         </div>`).join('') : '<div class="muted small">Belum ada riwayat</div>'}
     </div>
   </details>`;
@@ -108,6 +108,12 @@ async function renderShop(el) {
   });
   el.querySelectorAll('[data-repeat]').forEach(b => b.onclick = async () => {
     await repo.shopping.repeatFromHistory(b.dataset.repeat); changed(); toast('Ditambahkan ke daftar ✅', 'ok'); render(el);
+  });
+  el.querySelectorAll('[data-hdel]').forEach(b => b.onclick = async () => {
+    const h = history.find(x => x.id === b.dataset.hdel);
+    if (await confirm(`Hapus riwayat "${h?.name || ''}"?`, { danger: true, okText: 'Hapus' })) {
+      await repo.shopping.removeHistory(b.dataset.hdel); changed(); toast('Riwayat dihapus', 'ok'); render(el);
+    }
   });
 }
 
@@ -189,6 +195,7 @@ async function renderStock(el) {
     }).join('') : '<div class="muted small">Belum ada transaksi</div>'}
   </div>`;
 
+  el.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { tab = b.dataset.t; render(el); });
   el.querySelector('#ist').onsubmit = async e => {
     e.preventDefault();
     const fd = formData(e.target);

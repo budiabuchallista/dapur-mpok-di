@@ -549,6 +549,11 @@ export const shopping = {
     await Promise.all(done.map(x => this.remove(x.id)));
     return done.length;
   },
+  async removeHistory(id) {
+    const h = await db.get('shoppingHistory', id); if (!h) return;
+    await db.del('shoppingHistory', id);
+    await db.audit('shoppingHistory', id, 'delete', h.name);
+  },
   async repeatFromHistory(historyId) {
     const h = await db.get('shoppingHistory', historyId); if (!h) return;
     return this.save({ name: h.name, category: h.category, qty: h.qty, unit: h.unit, price: h.price });
