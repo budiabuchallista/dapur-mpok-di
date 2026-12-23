@@ -65,3 +65,22 @@ export function pkgGroupName(p) {
   const base = n.replace(/\s*(paket\s*)?\d+\s*$/i, '').trim();
   return base || n || 'Lainnya';
 }
+
+// Kelompokkan paket untuk tampilan: paket dengan warna pilihan yang sama masuk
+// satu grup; paket tanpa warna pilihan (kosong/default hijau) tetap dikelompokkan
+// berdasarkan nama/jenis seperti sebelumnya.
+export function pkgGroups(pkgs) {
+  const groups = {};
+  pkgs.forEach(p => {
+    const c = String(p?.color || '').toLowerCase();
+    const k = c && c !== '#1f8a5b' ? 'c:' + c : 'n:' + pkgGroupName(p);
+    (groups[k] = groups[k] || { key: k, color: k.startsWith('c:') ? c : null, list: [] }).list.push(p);
+  });
+  const out = Object.values(groups).map(g => {
+    const names = [...new Set(g.list.map(pkgGroupName))];
+    g.name = names.length === 1 ? names[0] : names.join(' · ');
+    return g;
+  });
+  out.sort((a, b) => (a.name || '').localeCompare(b.name || '', 'id'));
+  return out;
+}

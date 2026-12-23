@@ -2,7 +2,7 @@
 import * as repo from '../repo.js';
 import * as db from '../db.js';
 import * as sync from '../sync.js';
-import { rp, esc, num, uid, pkgGroupName } from '../util.js';
+import { rp, esc, num, uid, pkgGroupName, pkgGroups } from '../util.js';
 import { toast, openModal, confirm, empty, field, formData } from '../ui.js';
 
 export const sub = 'Kelola paket, harga & komposisi bahan';
@@ -12,18 +12,17 @@ const changed = () => sync.markDirty();
 
 export async function render(el) {
   const [pkgs, foods] = await Promise.all([repo.packages.list(), repo.foods.list()]);
-  const groups = {};
-  pkgs.forEach(p => { const g = pkgGroupName(p); (groups[g] = groups[g] || []).push(p); });
+  const groups = pkgGroups(pkgs);
 
   el.innerHTML = `
   <div class="row between mb">
     <div class="muted small">${pkgs.filter(p => p.active && !p.deletedAt).length} paket aktif · ${foods.filter(f => f.active && !f.deletedAt).length} makanan aktif</div>
     <button class="btn" id="btn-add">＋ Paket Baru</button>
   </div>
-  ${pkgs.length ? Object.entries(groups).map(([g, list]) => `
-    <h2 class="sec">${esc(g)}</h2>
+  ${pkgs.length ? groups.map(g => `
+    <h2 class="sec">${g.color ? `<span style="display:inline-block;width:13px;height:13px;border-radius:4px;background:${esc(g.color)};margin-right:8px;vertical-align:-1px"></span>` : ''}${esc(g.name)}</h2>
     <div class="pkg-grid">
-      ${list.map(p => packageCard(p, foods)).join('')}
+      ${g.list.map(p => packageCard(p, foods)).join('')}
     </div>`).join('') : empty('📦', 'Belum ada paket — klik "Paket Baru" untuk mulai')}
   <div id="modal-root-inline"></div>`;
 
@@ -77,7 +76,14 @@ async function editPackage(p, foods) {
       </div>
       <div class="frow">
         <div class="field"><label>Harga Jual (Rp)</label><input type="number" name="price" min="0" value="${p?.price ?? ''}" placeholder="15000"></div>
-        <div class="field"><label>Warna</label><input type="color" name="color" value="${p?.color || '#1f8a5b'}" style="height:42px;padding:4px"></div>
+        <div class="field"><label>Warna</label>
+          <input type="hidden" name="color" id="pf-color" value="${esc(p?.color || '')}">
+          <div class="row" id="pf-sw" style="gap:8px;flex-wrap:wrap;align-items:center">
+            ${COLORS.map(c => `<button type="button" class="pf-sw" data-c="${c}" title="${c}" style="width:32px;height:32px;border-radius:8px;background:${c};border:3px solid transparent;cursor:pointer;padding:0"></button>`).join('')}
+            <input type="color" id="pf-custom" value="${/^#[0-9a-f]{6}$/i.test(p?.color || '') ? p.color : '#1f8a5b'}" style="width:56px;height:38px;padding:2px" title="Pilih warna lain">
+          </div>
+          <div class="hint">Paket dengan warna sama dikelompokkan menjadi satu. Kosong/hijau = grup otomatis dari nama paket.</div>
+        </div>
       </div>
       <div class="field"><label>Deskripsi</label><input type="text" name="description" value="${esc(p?.description || '')}" placeholder="opsional"></div>
       <div class="field"><label>Status</label><label class="chk"><input type="checkbox" name="active" data-chk ${!p || p.active ? 'checked' : ''}> Aktif (tampil saat pesanan)</label></div>
@@ -94,6 +100,17 @@ async function editPackage(p, foods) {
     footer: `<button class="btn ghost" data-x>Batal</button><button class="btn" data-save>Simpan</button>`,
   });
   m.el.querySelector('[data-x]').onclick = m.close;
+  const colorInp = m.el.querySelector('#pf-color');
+  const customInp = m.el.querySelector('#pf-custom');
+  const swBtns = [...m.el.querySelectorAll('.pf-sw')];
+  const paint = v => swBtns.forEach(b => {
+    const on = b.dataset.c === v;
+    b.style.borderColor = on ? 'var(--tx)' : 'transparent';
+    b.style.boxShadow = on ? '0 0 0 2px var(--card), 0 0 0 4px var(--tx)' : 'none';
+  });
+  paint(colorInp.value);
+  swBtns.forEach(b => b.onclick = () => { colorInp.value = b.dataset.c; customInp.value = b.dataset.c; paint(b.dataset.c); });
+  customInp.oninput = () => { colorInp.value = customInp.value; paint(customInp.value); };
   m.el.querySelector('[data-save]').onclick = async () => {
     const fd = formData(m.el.querySelector('#pf'));
     if (!fd.name?.trim()) return toast('Nama paket wajib diisi', 'err');

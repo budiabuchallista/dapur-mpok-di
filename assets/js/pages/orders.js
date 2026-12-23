@@ -2,7 +2,7 @@
 import * as repo from '../repo.js';
 import * as db from '../db.js';
 import * as sync from '../sync.js';
-import { today, tmr, rp, fd, fdShort, esc, badge, WORK_STATUS, PAY_STATUS, DELIV_STATUS, uid, nowIso, num, pkgGroupName } from '../util.js';
+import { today, tmr, rp, fd, fdShort, esc, badge, WORK_STATUS, PAY_STATUS, DELIV_STATUS, uid, nowIso, num, pkgGroups } from '../util.js';
 import { toast, openModal, confirm, table, field, empty, statusSelect, formData } from '../ui.js';
 
 export const sub = 'Kelola pesanan masuk & statusnya';
@@ -327,9 +327,7 @@ function pkgComponentsFor(pkg, lineQty, selectedFoodIds, foods) {
 
 function renderForm(el, ctx) {
   const { pkgs, foods, customers, brokers, editing } = ctx;
-  const groups = {};
-  pkgs.forEach(p => { const g = pkgGroupName(p); (groups[g] = groups[g] || []).push(p); });
-  const gnames = Object.keys(groups);
+  const groups = pkgGroups(pkgs);
 
   el.innerHTML = `
   <div class="card">
@@ -390,11 +388,11 @@ function renderForm(el, ctx) {
 
   // render grup paket
   const gg = el.querySelector('#pkg-groups');
-  gg.innerHTML = gnames.map(g => `
-    <details class="card" ${gnames.length === 1 ? 'open' : ''} style="padding:10px 14px">
-      <summary style="cursor:pointer;font-weight:700;color:var(--green-700)">${esc(g)} <span class="muted small" id="cnt-${esc(g)}"></span></summary>
+  gg.innerHTML = groups.map((g, gi) => `
+    <details class="card" ${groups.length === 1 ? 'open' : ''} style="padding:10px 14px">
+      <summary style="cursor:pointer;font-weight:700;color:var(--green-700)">${g.color ? `<span style="display:inline-block;width:12px;height:12px;border-radius:4px;background:${esc(g.color)};margin-right:8px;vertical-align:-1px"></span>` : ''}${esc(g.name)} <span class="muted small" id="cnt-${gi}"></span></summary>
       <div class="grid c2 mt">
-        ${groups[g].map(p => `
+        ${g.list.map(p => `
         <div class="card pkg-card${F.qty[p.id] ? ' sel' : ''}" data-pkg="${p.id}" style="--pc:${esc(p.color || '#1f8a5b')};padding:12px;border-left:5px solid ${esc(p.color || '#1f8a5b')};cursor:pointer">
           <div class="row between"><b>${esc(p.name)}</b><b style="color:var(--green-700)">${rp(p.price)}</b></div>
           <div class="muted small mt" style="min-height:32px">${p.items.map(i => esc(i.food?.name || '')).filter(Boolean).join(', ') || 'Tanpa rincian'}</div>
@@ -410,9 +408,9 @@ function renderForm(el, ctx) {
 
   // update counter per grup
   function refreshGroupCounts() {
-    gnames.forEach(g => {
-      const n = groups[g].reduce((s, p) => s + (F.qty[p.id] || 0), 0);
-      const elc = gg.querySelector(`#cnt-${CSS.escape(g)}`);
+    groups.forEach((g, gi) => {
+      const n = g.list.reduce((s, p) => s + (F.qty[p.id] || 0), 0);
+      const elc = gg.querySelector(`#cnt-${gi}`);
       if (elc) elc.textContent = n ? `· ${n} porsi` : '';
     });
   }
